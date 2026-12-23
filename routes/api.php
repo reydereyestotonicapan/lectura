@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChapterProgressController;
 use App\Http\Controllers\Api\DeleteAccountController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\Api\KidsReadingController;
 use App\Http\Controllers\Api\PushTokenController;
 use App\Http\Controllers\Api\ReadingController;
 use App\Http\Controllers\Api\UserSettingsController;
+use App\Http\Controllers\Api\VirtualPrayerController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/register', [AuthController::class, 'register']);
@@ -37,6 +39,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile', [ReadingController::class, 'profile']);
     Route::get('/responses', [ReadingController::class, 'responses']);
     Route::get('/results/days', [ReadingController::class, 'resultDays']);
+
+    // Activities (unread-count must be declared before {activity})
+    Route::get('/activities', [ActivityController::class, 'index']);
+    Route::get('/activities/unread-count', [ActivityController::class, 'unreadCount']);
+    Route::get('/activities/{activity}', [ActivityController::class, 'show']);
+    Route::post('/activities/{activity}/read', [ActivityController::class, 'markAsRead']);
+    Route::get('/virtual-prayer', [VirtualPrayerController::class, 'show']);
 
     // Chapter progress write routes
     Route::post('/chapters/{chapter}/progress', [ChapterProgressController::class, 'markRead']);

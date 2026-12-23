@@ -60,14 +60,16 @@ it('persists a new activity with the submitted values and stamps the acting lead
 
     $leader = actAsLeader();
     $ministry = makeMinistry();
-    $scheduledAt = now()->addWeek()->startOfMinute();
+    $date = now()->addWeek()->format('Y-m-d');
     $image = UploadedFile::fake()->image('activity.jpg');
 
     Livewire::test(CreateActivity::class)
         ->fillForm([
             'name' => 'Retiro de jóvenes',
             'place' => 'Salón principal',
-            'scheduled_at' => $scheduledAt,
+            'date' => $date,
+            'start_time' => '09:00',
+            'end_time' => '11:00',
             'ministry_id' => $ministry->id,
             'image' => $image,
         ])
@@ -78,7 +80,8 @@ it('persists a new activity with the submitted values and stamps the acting lead
 
     expect($activity->name)->toBe('Retiro de jóvenes')
         ->and($activity->place)->toBe('Salón principal')
-        ->and($activity->scheduled_at->equalTo($scheduledAt))->toBeTrue()
+        ->and($activity->scheduled_at->format('Y-m-d H:i'))->toBe("{$date} 09:00")
+        ->and($activity->ends_at->format('Y-m-d H:i'))->toBe("{$date} 11:00")
         ->and($activity->ministry_id)->toBe($ministry->id)
         ->and($activity->created_by)->toBe($leader->id)
         ->and($activity->image)->not->toBeNull();
@@ -96,13 +99,17 @@ it('persists an activity with no image when the image is omitted', function () {
         ->fillForm([
             'name' => 'Vigilia',
             'place' => 'Templo',
-            'scheduled_at' => now()->addDays(3)->startOfMinute(),
+            'date' => now()->addDays(3)->format('Y-m-d'),
+            'start_time' => '19:00',
             'ministry_id' => $ministry->id,
         ])
         ->call('create')
         ->assertHasNoFormErrors();
 
-    expect(Activity::firstOrFail()->image)->toBeNull();
+    $activity = Activity::firstOrFail();
+
+    expect($activity->image)->toBeNull()
+        ->and($activity->ends_at)->toBeNull();
 });
 
 it('shows every activity in the list regardless of which user created it', function () {
@@ -121,13 +128,15 @@ it('updates any activity with the submitted values', function () {
     $author = makeLeader();
     $activity = Activity::factory()->create(['created_by' => $author->id]);
     $newMinistry = makeMinistry();
-    $newSchedule = now()->addMonth()->startOfMinute();
+    $newDate = now()->addMonth()->format('Y-m-d');
 
     Livewire::test(EditActivity::class, ['record' => $activity->getRouteKey()])
         ->fillForm([
             'name' => 'Conferencia actualizada',
             'place' => 'Auditorio',
-            'scheduled_at' => $newSchedule,
+            'date' => $newDate,
+            'start_time' => '14:00',
+            'end_time' => '16:00',
             'ministry_id' => $newMinistry->id,
         ])
         ->call('save')
@@ -137,7 +146,8 @@ it('updates any activity with the submitted values', function () {
 
     expect($activity->name)->toBe('Conferencia actualizada')
         ->and($activity->place)->toBe('Auditorio')
-        ->and($activity->scheduled_at->equalTo($newSchedule))->toBeTrue()
+        ->and($activity->scheduled_at->format('Y-m-d H:i'))->toBe("{$newDate} 14:00")
+        ->and($activity->ends_at->format('Y-m-d H:i'))->toBe("{$newDate} 16:00")
         ->and($activity->ministry_id)->toBe($newMinistry->id);
 });
 
@@ -216,7 +226,8 @@ it('rejects creating an activity that is missing a required field and persists n
     $data = [
         'name' => 'Actividad',
         'place' => 'Lugar',
-        'scheduled_at' => now()->addWeek()->startOfMinute(),
+        'date' => now()->addWeek()->format('Y-m-d'),
+        'start_time' => '09:00',
         'ministry_id' => $ministry->id,
     ];
     unset($data[$missingField]);
@@ -227,7 +238,7 @@ it('rejects creating an activity that is missing a required field and persists n
         ->assertHasFormErrors([$missingField => 'required']);
 
     expect(Activity::count())->toBe(0);
-})->with(['name', 'place', 'scheduled_at', 'ministry_id']);
+})->with(['name', 'place', 'date', 'start_time', 'ministry_id']);
 
 it('rejects editing an activity into a missing required field and does not mutate it', function (string $missingField) {
     actAsLeader();
@@ -244,7 +255,7 @@ it('rejects editing an activity into a missing required field and does not mutat
 
     expect($activity->refresh()->only(['name', 'place', 'scheduled_at', 'ministry_id']))
         ->toEqual($original);
-})->with(['name', 'place', 'scheduled_at', 'ministry_id']);
+})->with(['name', 'place', 'date', 'start_time', 'ministry_id']);
 
 it('renders the list with no activities', function () {
     actAsLeader();

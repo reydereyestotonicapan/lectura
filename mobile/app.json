@@ -3,7 +3,7 @@
     "name": "gRafé",
     "slug": "grafe",
     "scheme": "grafe",
-    "version": "1.0.20",
+    "version": "1.0.23",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",

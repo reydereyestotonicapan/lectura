@@ -37,7 +37,7 @@ export default function TodayScreen({ navigation }: Props) {
   const { settings, refreshSettings } = useUserSettings();
   const { monthlyProgress, refreshMonthlyProgress } = useMonthlyProgress();
 
-  const { handleRead, handleWatch, handleToggle } = useReadingActions({
+  const { handleRead, handleReadAll, handleWatched, handleToggle } = useReadingActions({
     bibleSource: settings.bible_source,
     isGuest,
     toggleChapter,
@@ -229,7 +229,8 @@ export default function TodayScreen({ navigation }: Props) {
         }}
         onToggle={handleToggle}
         onRead={handleRead}
-        onWatch={handleWatch}
+        onReadAll={handleReadAll}
+        onChapterWatched={handleWatched}
         onOpenQuiz={() => navigation.navigate('Quiz', { dayId: day.id })}
         onViewResults={() => navigation.navigate('DayResults', { dayId: day.id, date: day.date_assigned })}
       />

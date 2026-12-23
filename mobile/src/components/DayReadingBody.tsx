@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme, Radii, Spacing, createShadows } from '../theme';
@@ -9,6 +9,8 @@ import ChapterListItem from './ChapterListItem';
 import MonthlyProgressCard from './MonthlyProgressCard';
 import SectionHeader from './ui/SectionHeader';
 import AnimatedFade from './ui/AnimatedFade';
+import ChapterPlayerModal, { PlayerQueueItem } from './ChapterPlayerModal';
+import { getYoutubeVideoId } from '../utils/youtube';
 
 function formatDate(dateStr: string) {
   return new Date(dateStr + 'T00:00:00').toLocaleDateString('es-ES', {
@@ -40,7 +42,10 @@ interface Props {
   isToday?: boolean;
   onToggle: (chapterId: number) => void;
   onRead: (chapter: ChapterWithProgress) => void;
-  onWatch: (chapter: ChapterWithProgress) => void;
+  /** Opens all the day's chapters together on one page. */
+  onReadAll: (chapters: ChapterWithProgress[]) => void;
+  /** Called when a chapter's video plays to the end in the in-app player. */
+  onChapterWatched: (chapter: ChapterWithProgress) => void;
   onOpenQuiz: () => void;
   /** Navigate to the day's detailed results (responses list). */
   onViewResults?: () => void;
@@ -61,12 +66,36 @@ export default function DayReadingBody({
   isToday = false,
   onToggle,
   onRead,
-  onWatch,
+  onReadAll,
+  onChapterWatched,
   onOpenQuiz,
   onViewResults,
 }: Props) {
   const { colors, gradients, isDark } = useTheme();
   const shadows = createShadows(isDark);
+
+  // In-app player: a queue of chapter videos (one chapter for ▶, all for "Reproducir todos").
+  const [playerQueue, setPlayerQueue] = useState<PlayerQueueItem[] | null>(null);
+
+  const playableQueue = useMemo<PlayerQueueItem[]>(
+    () =>
+      chapters.flatMap((chapter) => {
+        const videoId = getYoutubeVideoId(chapter.youtube_link);
+        return videoId ? [{ chapter, videoId }] : [];
+      }),
+    [chapters]
+  );
+
+  const handleWatch = (chapter: ChapterWithProgress) => {
+    const item = playableQueue.find((q) => q.chapter.id === chapter.id);
+    if (item) setPlayerQueue([item]);
+  };
+
+  // Look up the latest read state: the queue holds a snapshot from when it opened.
+  const handleChapterFinished = (chapter: ChapterWithProgress) => {
+    const latest = chapters.find((c) => c.id === chapter.id) ?? chapter;
+    onChapterWatched(latest);
+  };
 
   const totalChapters = chapters.length;
   const totalQuestions = day.questions?.length ?? day.questions_count ?? 0;
@@ -139,6 +168,27 @@ export default function DayReadingBody({
           style={styles.sectionHeader}
         />
 
+        {!isLoadingChapters && !chapterError && totalChapters > 1 ? (
+          <View style={styles.allActions}>
+            {playableQueue.length > 1 ? (
+              <TouchableOpacity
+                style={[styles.allBtn, styles.playAllBtn]}
+                onPress={() => setPlayerQueue(playableQueue)}
+                accessibilityLabel={`Reproducir todos los capítulos (${playableQueue.length})`}
+              >
+                <Text style={[styles.allBtnText, styles.playAllText]}>▶  Reproducir todos</Text>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              style={[styles.allBtn, { backgroundColor: colors.goldFaint, borderColor: colors.goldLight }]}
+              onPress={() => onReadAll(chapters)}
+              accessibilityLabel={`Leer todos los capítulos (${totalChapters})`}
+            >
+              <Text style={[styles.allBtnText, { color: colors.primary }]}>📖  Leer todos</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
         {isLoadingChapters ? (
           <Text style={[styles.loadingText, { color: colors.textMuted }]}>Cargando capítulos...</Text>
         ) : chapterError ? (
@@ -150,7 +200,7 @@ export default function DayReadingBody({
               chapter={chapter}
               onToggle={onToggle}
               onRead={onRead}
-              onWatch={onWatch}
+              onWatch={handleWatch}
             />
           ))
         )}
@@ -185,6 +235,13 @@ export default function DayReadingBody({
           </TouchableOpacity>
         ) : null}
       </AnimatedFade>
+
+      <ChapterPlayerModal
+        visible={playerQueue !== null}
+        queue={playerQueue ?? []}
+        onClose={() => setPlayerQueue(null)}
+        onChapterFinished={handleChapterFinished}
+      />
     </>
   );
 }
@@ -265,6 +322,30 @@ const styles = StyleSheet.create({
   },
   sectionHeader: {
     marginBottom: 12,
+  },
+  allActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 14,
+  },
+  allBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+  },
+  allBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  playAllBtn: {
+    backgroundColor: '#FFF0F0',
+    borderColor: '#FFCCCC',
+  },
+  playAllText: {
+    color: '#CC3333',
   },
   loadingText: {
     fontSize: 14,

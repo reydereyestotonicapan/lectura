@@ -9,7 +9,10 @@ use Illuminate\Support\Carbon;
 
 class VirtualPrayerService
 {
-    public const MESSAGE_TEMPLATE = 'La oración virtual se realiza los %s de %s a %s (hora de %s)';
+    public const MESSAGE_TEMPLATE = 'La oración virtual se realiza los %s de %s a %s (hora de %s).';
+
+    public const INVITATION = '¡Te esperamos! Conéctate con nosotros en esos días y horarios para orar juntos, '
+        .'presentar nuestras peticiones a Dios y fortalecernos como familia en la fe. 🙏';
 
     public const DAY_SEPARATOR = ', ';
 
@@ -63,13 +66,15 @@ class VirtualPrayerService
             ? $lastDayLabel
             : $dayLabels->implode(self::DAY_SEPARATOR).self::LAST_DAY_SEPARATOR.$lastDayLabel;
 
-        return sprintf(
+        $scheduleText = sprintf(
             self::MESSAGE_TEMPLATE,
             $daysText,
             self::formatTime($schedule['start']),
             self::formatTime($schedule['end']),
             $schedule['timezone_label'],
         );
+
+        return $scheduleText."\n\n".self::INVITATION;
     }
 
     /**

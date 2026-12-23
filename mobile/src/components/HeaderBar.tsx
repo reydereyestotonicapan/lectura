@@ -23,17 +23,19 @@ async function openVirtualPrayer(): Promise<void> {
   try {
     const { is_open: isOpen, meet_url: meetUrl, message } = await getVirtualPrayerStatus();
     if (!isOpen) {
-      Alert.alert(message);
+      // Title + body: Android cuts an alert title at two lines, so the
+      // schedule message goes in the body where it wraps in full.
+      Alert.alert(VIRTUAL_PRAYER_LABEL, message);
       return;
     }
 
     if (!meetUrl || !(await Linking.canOpenURL(meetUrl))) {
-      Alert.alert(PRAYER_OPEN_ERROR_MESSAGE);
+      Alert.alert(VIRTUAL_PRAYER_LABEL, PRAYER_OPEN_ERROR_MESSAGE);
       return;
     }
     await Linking.openURL(meetUrl);
   } catch {
-    Alert.alert(PRAYER_OPEN_ERROR_MESSAGE);
+    Alert.alert(VIRTUAL_PRAYER_LABEL, PRAYER_OPEN_ERROR_MESSAGE);
   }
 }
 

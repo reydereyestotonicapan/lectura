@@ -1,0 +1,40 @@
+import client from './client';
+import { Activity, ActivityReadResult, UnreadActivitiesSummary } from '../types/api';
+
+/**
+ * Fetch all activities, most recent first, with the read state of the authenticated user
+ * @returns List of activities
+ */
+export async function getActivities(): Promise<Activity[]> {
+  const { data } = await client.get('/activities');
+  return data.data;
+}
+
+/**
+ * Fetch a single activity by ID
+ * @param id - Activity ID
+ * @returns Activity details
+ */
+export async function getActivity(id: number): Promise<Activity> {
+  const { data } = await client.get(`/activities/${id}`);
+  return data.data;
+}
+
+/**
+ * Fetch the unread activities summary for the authenticated user
+ * @returns Unread count and whether any activity is unread
+ */
+export async function getUnreadActivitiesSummary(): Promise<UnreadActivitiesSummary> {
+  const { data } = await client.get('/activities/unread-count');
+  return data.data;
+}
+
+/**
+ * Mark an activity as read for the authenticated user
+ * @param id - Activity ID
+ * @returns Read record with id, is_read and read_at timestamp
+ */
+export async function markActivityAsRead(id: number): Promise<ActivityReadResult> {
+  const { data } = await client.post(`/activities/${id}/read`);
+  return data.data;
+}

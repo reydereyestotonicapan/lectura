@@ -1,0 +1,226 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, Image, ScrollView, StyleSheet, Pressable, Platform, Alert, Linking } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { TodayStackParamList } from '../navigation/types';
+import { useTheme, Radii, Spacing, createShadows } from '../theme';
+import { getActivity, markActivityAsRead } from '../api/activities';
+import { Activity } from '../types/api';
+import { formatActivityDate, formatActivityTimeRange } from '../utils/activityFormat';
+import {
+  APPLE_CALENDAR_BUTTON_LABEL,
+  CALENDAR_ERROR_MESSAGE,
+  GOOGLE_CALENDAR_BUTTON_LABEL,
+} from '../constants/calendarEvent';
+import { addEventToAppleCalendar, openGoogleCalendar } from '../services/calendarActions';
+import { buildCalendarEvent, CalendarEvent, shouldShowAppleCalendarButton } from '../utils/calendarEvent';
+import { LINK_BUTTON_LABEL, LINK_ERROR_MESSAGE } from '../constants/activityLink';
+import LoadingState from '../components/LoadingState';
+import ErrorState from '../components/ErrorState';
+
+type Props = NativeStackScreenProps<TodayStackParamList, 'ActivityDetail'>;
+
+const HTTP_NOT_FOUND = 404;
+const ACTIVITY_UNAVAILABLE_MESSAGE = 'La actividad ya no está disponible';
+const ACTIVITY_LOAD_ERROR_MESSAGE = 'No se pudo cargar la actividad. Verifica tu conexión.';
+const IMAGE_ASPECT_RATIO = 16 / 9;
+
+export default function ActivityDetailScreen({ route }: Props) {
+  const { activityId } = route.params;
+  const { colors, isDark } = useTheme();
+  const shadows = createShadows(isDark);
+
+  const [activity, setActivity] = useState<Activity | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isNotFound, setIsNotFound] = useState(false);
+
+  const load = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    setIsNotFound(false);
+    try {
+      const loadedActivity = await getActivity(activityId);
+      setActivity(loadedActivity);
+
+      if (!loadedActivity.is_read) {
+        markActivityAsRead(activityId).catch(() => {
+          // The activity stays unread on the server; the detail remains visible.
+        });
+      }
+    } catch (error: any) {
+      if (error.response?.status === HTTP_NOT_FOUND) {
+        setIsNotFound(true);
+        setErrorMessage(ACTIVITY_UNAVAILABLE_MESSAGE);
+      } else {
+        setErrorMessage(ACTIVITY_LOAD_ERROR_MESSAGE);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [activityId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const handleCalendarPress = async (action: (event: CalendarEvent) => Promise<void>): Promise<void> => {
+    const calendarEvent = activity ? buildCalendarEvent(activity) : null;
+    if (calendarEvent === null) {
+      Alert.alert(CALENDAR_ERROR_MESSAGE);
+      return;
+    }
+
+    try {
+      await action(calendarEvent);
+    } catch {
+      Alert.alert(CALENDAR_ERROR_MESSAGE);
+    }
+  };
+
+  const handleLinkPress = async (linkUrl: string): Promise<void> => {
+    try {
+      const canOpenLink = await Linking.canOpenURL(linkUrl);
+      if (!canOpenLink) {
+        Alert.alert(LINK_ERROR_MESSAGE);
+        return;
+      }
+      await Linking.openURL(linkUrl);
+    } catch {
+      Alert.alert(LINK_ERROR_MESSAGE);
+    }
+  };
+
+  if (isLoading) return <LoadingState />;
+  if (errorMessage) {
+    return <ErrorState message={errorMessage} onRetry={isNotFound ? undefined : load} />;
+  }
+  if (!activity) return null;
+
+  return (
+    <ScrollView
+      style={[styles.root, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, shadows.sm]}>
+        {activity.image_url && (
+          <Image
+            source={{ uri: activity.image_url }}
+            style={styles.image}
+            resizeMode="cover"
+            accessibilityLabel={activity.name}
+          />
+        )}
+
+        <View style={styles.body}>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>{activity.name}</Text>
+
+          {activity.ministry && (
+            <Text style={[styles.ministry, { color: colors.goldDark }]}>
+              Invita: {activity.ministry.name}
+            </Text>
+          )}
+
+          <DetailRow label="📍 Lugar" value={activity.place} />
+          <DetailRow label="📅 Fecha" value={formatActivityDate(activity.scheduled_at)} />
+          <DetailRow
+            label="🕒 Hora"
+            value={formatActivityTimeRange(activity.scheduled_at, activity.ends_at)}
+          />
+
+          {activity.link_url !== null && (
+            <CalendarButton
+              label={LINK_BUTTON_LABEL}
+              onPress={() => handleLinkPress(activity.link_url as string)}
+            />
+          )}
+          <CalendarButton
+            label={GOOGLE_CALENDAR_BUTTON_LABEL}
+            onPress={() => handleCalendarPress(openGoogleCalendar)}
+          />
+          {shouldShowAppleCalendarButton(Platform.OS) && (
+            <CalendarButton
+              label={APPLE_CALENDAR_BUTTON_LABEL}
+              onPress={() => handleCalendarPress(addEventToAppleCalendar)}
+            />
+          )}
+        </View>
+      </View>
+    </ScrollView>
+  );
+}
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  const { colors } = useTheme();
+
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.rowLabel, { color: colors.textMuted }]}>{label}</Text>
+      <Text style={[styles.rowValue, { color: colors.textSecondary }]}>{value}</Text>
+    </View>
+  );
+}
+
+function CalendarButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[styles.calendarButton, { backgroundColor: colors.primaryLight, borderColor: colors.gold }]}
+    >
+      <Text style={[styles.calendarButtonText, { color: colors.goldDark }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  content: { padding: Spacing.base, paddingBottom: 48 },
+  card: {
+    borderRadius: Radii.xl,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  image: {
+    width: '100%',
+    aspectRatio: IMAGE_ASPECT_RATIO,
+  },
+  body: { padding: Spacing.lg },
+  title: {
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    marginBottom: 8,
+  },
+  ministry: {
+    fontSize: 15,
+    fontWeight: '600',
+    marginBottom: 16,
+  },
+  row: { marginTop: 12 },
+  rowLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
+  rowValue: {
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  calendarButton: {
+    marginTop: 16,
+    paddingVertical: 12,
+    borderRadius: Radii.xl,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  calendarButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+});

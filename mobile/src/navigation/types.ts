@@ -9,6 +9,8 @@ export type AuthStackParamList = {
 export type TodayStackParamList = {
   Today: undefined;
   ReadingsList: undefined;
+  ActivityList: undefined;
+  ActivityDetail: { activityId: number };
   ReadingDetail: { dayId: number };
   Quiz: { dayId: number };
   Results: {

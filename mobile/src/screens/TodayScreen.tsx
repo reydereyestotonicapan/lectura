@@ -10,6 +10,7 @@ import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import DayReadingBody from '../components/DayReadingBody';
+import HeaderBar from '../components/HeaderBar';
 import { useChapterProgress } from '../hooks/useChapterProgress';
 import { useUserSettings } from '../hooks/useUserSettings';
 import { useAuth } from '../auth/AuthContext';
@@ -63,11 +64,7 @@ export default function TodayScreen({ navigation }: Props) {
               <Text style={[headerStyles.btnText, { color: colors.primary }]}>Iniciar sesión</Text>
             </TouchableOpacity>
           )
-        : () => (
-            <TouchableOpacity onPress={() => navigation.navigate('ReadingsList')} style={headerStyles.btn}>
-              <Text style={[headerStyles.btnText, { color: colors.primary }]}>Lecturas</Text>
-            </TouchableOpacity>
-          ),
+        : () => <HeaderBar />,
     });
   }, [navigation, isGuest, exitGuestMode, colors]);
 

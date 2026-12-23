@@ -18,7 +18,9 @@
       "bundleIdentifier": "org.reydereyestotonicapan.grafe",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCalendarsUsageDescription": "Permite agregar actividades a tu calendario",
+        "NSCalendarsFullAccessUsageDescription": "Permite agregar actividades a tu calendario"
       }
     },
     "android": {

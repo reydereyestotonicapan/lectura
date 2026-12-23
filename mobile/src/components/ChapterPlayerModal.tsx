@@ -10,10 +10,46 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import YoutubePlayer, { PLAYER_STATES } from 'react-native-youtube-iframe';
+import YoutubePlayer, { PLAYER_ERRORS, PLAYER_STATES, YoutubeIframeRef } from 'react-native-youtube-iframe';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useTheme, Radii, Spacing } from '../theme';
 import { ChapterWithProgress } from '../types/chapter';
+
+/**
+ * Origin the local player page is served from. YouTube needs an https origin
+ * (it is sent as the embed's origin/referrer); use the app's own domain.
+ */
+const PLAYER_BASE_URL = 'https://lectura.reydereyestotonicapan.org';
+
+/**
+ * On Android, react-native-webview delivers postMessage on `document`, but the
+ * player page listens on `window` (a MessageEvent does not bubble from document
+ * to window), so play/pause never reached the player. Forward them.
+ */
+const FORWARD_DOCUMENT_MESSAGES = `
+  document.addEventListener('message', function (event) {
+    window.dispatchEvent(new MessageEvent('message', { data: event.data }));
+  });
+  true;
+`;
+
+/**
+ * Errors that mean the video itself can't be played here (blocked from
+ * embedding, removed, bad id). Anything else (e.g. HTML5_error) is usually a
+ * transient playback failure: the video is reloaded and resumed where it was.
+ */
+const PERMANENT_ERRORS: string[] = [
+  PLAYER_ERRORS.EMBED_NOT_ALLOWED,
+  PLAYER_ERRORS.VIDEO_NOT_FOUND,
+  PLAYER_ERRORS.INVALID_PARAMETER,
+];
+
+/** Transient failures in a row, without progress, before giving up on a video. */
+const MAX_RETRIES_WITHOUT_PROGRESS = 2;
+/** Seconds the video must advance between failures to count as progress. */
+const PROGRESS_SECONDS = 5;
+/** How often the current position is saved while playing. */
+const POSITION_POLL_MS = 2000;
 
 export interface PlayerQueueItem {
   chapter: ChapterWithProgress;
@@ -67,6 +103,17 @@ function PlayerContent({
   const [index, setIndex] = useState(Math.min(Math.max(startIndex, 0), queue.length - 1));
   const [playing, setPlaying] = useState(true);
   const [failed, setFailed] = useState<Set<number>>(new Set());
+  // Bumped to remount the player (reloading the current video) on a retry.
+  const [playerKey, setPlayerKey] = useState(0);
+
+  const playerRef = useRef<YoutubeIframeRef | null>(null);
+  // Last known position of the current video, saved while it plays.
+  const positionRef = useRef(0);
+  // Where a remounted player starts (resume point after a transient error).
+  const resumeAtRef = useRef(0);
+  // Transient failures of the current video: how many in a row without
+  // progress, and the position of the last one.
+  const retryRef = useRef({ count: 0, lastPosition: -1 });
   const [finishedAll, setFinishedAll] = useState(false);
 
   // Keep the latest callback without re-binding player handlers on every render.
@@ -79,14 +126,43 @@ function PlayerContent({
   const isLast = index >= queue.length - 1;
   const isSingle = queue.length === 1;
 
+  // Move to another chapter of the queue, starting it from the beginning.
+  const moveTo = useCallback((next: number) => {
+    positionRef.current = 0;
+    resumeAtRef.current = 0;
+    retryRef.current = { count: 0, lastPosition: -1 };
+    setIndex(next);
+    setPlaying(true);
+  }, []);
+
+  // Save the position while playing, so a reload can resume from it.
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => {
+      playerRef.current
+        ?.getCurrentTime()
+        .then((seconds) => {
+          if (seconds > 0) positionRef.current = seconds;
+        })
+        .catch(() => {});
+    }, POSITION_POLL_MS);
+    return () => clearInterval(timer);
+  }, [playing, index, playerKey]);
+
   const goTo = useCallback(
     (next: number) => {
       if (next < 0 || next >= queue.length) return;
+      // Choosing a chapter by hand gives a failed video another chance.
+      setFailed((prev) => {
+        if (!prev.has(next)) return prev;
+        const copy = new Set(prev);
+        copy.delete(next);
+        return copy;
+      });
       setFinishedAll(false);
-      setIndex(next);
-      setPlaying(true);
+      moveTo(next);
     },
-    [queue.length]
+    [queue.length, moveTo]
   );
 
   const handleStateChange = useCallback(
@@ -98,27 +174,45 @@ function PlayerContent({
       } else if (state === PLAYER_STATES.ENDED) {
         onFinishedRef.current(queue[index].chapter);
         if (index < queue.length - 1) {
-          setIndex(index + 1);
-          setPlaying(true);
+          moveTo(index + 1);
         } else {
           setPlaying(false);
           setFinishedAll(true);
         }
       }
     },
-    [index, queue]
+    [index, queue, moveTo]
   );
 
-  const handleError = useCallback(() => {
-    setFailed((prev) => new Set(prev).add(index));
-    // Skip a video that cannot be played so the rest of the queue continues.
-    if (index < queue.length - 1) {
-      setIndex(index + 1);
-      setPlaying(true);
-    } else {
-      setPlaying(false);
-    }
-  }, [index, queue.length]);
+  const handleError = useCallback(
+    (error: string) => {
+      if (!PERMANENT_ERRORS.includes(error)) {
+        const position = positionRef.current;
+        const retry = retryRef.current;
+        // A failure after the video advanced is a new problem, not a repeat.
+        const madeProgress = position >= retry.lastPosition + PROGRESS_SECONDS;
+        const count = madeProgress ? 1 : retry.count + 1;
+
+        if (count <= MAX_RETRIES_WITHOUT_PROGRESS) {
+          // Transient playback error: reload the video and resume where it was.
+          retryRef.current = { count, lastPosition: position };
+          resumeAtRef.current = Math.max(0, Math.floor(position) - 1);
+          setPlaying(true);
+          setPlayerKey((k) => k + 1);
+          return;
+        }
+      }
+
+      setFailed((prev) => new Set(prev).add(index));
+      // Skip a video that cannot be played so the rest of the queue continues.
+      if (index < queue.length - 1) {
+        moveTo(index + 1);
+      } else {
+        setPlaying(false);
+      }
+    },
+    [index, queue.length, moveTo]
+  );
 
   const openInYoutube = useCallback(() => {
     setPlaying(false);
@@ -160,14 +254,25 @@ function PlayerContent({
           </View>
         ) : (
           <YoutubePlayer
+            key={playerKey}
+            ref={playerRef}
             height={playerHeight}
             width={width}
             videoId={current.videoId}
             play={playing}
             onChangeState={handleStateChange}
             onError={handleError}
-            forceAndroidAutoplay
-            initialPlayerParams={{ rel: false, playerLang: 'es' }}
+            // No forceAndroidAutoplay: it fakes a 2019 desktop Chrome user agent,
+            // and YouTube's desktop player then failed mid-video (~45 s) on Android.
+            // Autoplay works without it now that play commands reach the page.
+            // Use the player page bundled with the library. The default hosted page
+            // (lonelycpp.github.io) is out of date with v2.4: it ignores the
+            // play/pause commands, so videos never started on their own.
+            useLocalHTML
+            baseUrlOverride={PLAYER_BASE_URL}
+            webViewProps={{ injectedJavaScriptBeforeContentLoaded: FORWARD_DOCUMENT_MESSAGES }}
+            // The local page inserts playerLang into JS unquoted, so pass it pre-quoted.
+            initialPlayerParams={{ rel: false, playerLang: JSON.stringify('es'), start: resumeAtRef.current }}
           />
         )}
       </View>

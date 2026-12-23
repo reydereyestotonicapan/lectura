@@ -19,9 +19,11 @@ class SyncProdToStage extends Command
     private array $tables = [
         'users',
         'days',
+        'day_chapters',
         'questions',
         'answers',
         'responses',
+        'user_chapter_progress',
         'awards',
         'categories',
         'ministries',

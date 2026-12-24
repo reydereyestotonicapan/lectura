@@ -170,21 +170,23 @@ export default function DayReadingBody({
 
         {!isLoadingChapters && !chapterError && totalChapters > 1 ? (
           <View style={styles.allActions}>
+            {/* Reading is the primary action ("Leer todos", filled); playing is the
+                quieter alternative. Order matches each chapter row: ▶ left, Leer right. */}
             {playableQueue.length > 1 ? (
               <TouchableOpacity
-                style={[styles.allBtn, styles.playAllBtn]}
+                style={[styles.allBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
                 onPress={() => setPlayerQueue(playableQueue)}
                 accessibilityLabel={`Reproducir todos los capítulos (${playableQueue.length})`}
               >
-                <Text style={[styles.allBtnText, styles.playAllText]}>▶  Reproducir todos</Text>
+                <Text style={[styles.allBtnText, { color: colors.textSecondary }]}>▶  Reproducir todos</Text>
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity
-              style={[styles.allBtn, { backgroundColor: colors.goldFaint, borderColor: colors.goldLight }]}
+              style={[styles.allBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}
               onPress={() => onReadAll(chapters)}
               accessibilityLabel={`Leer todos los capítulos (${totalChapters})`}
             >
-              <Text style={[styles.allBtnText, { color: colors.primary }]}>📖  Leer todos</Text>
+              <Text style={[styles.allBtnText, { color: colors.textInverse }]}>📖  Leer todos</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -339,13 +341,6 @@ const styles = StyleSheet.create({
   allBtnText: {
     fontSize: 14,
     fontWeight: '700',
-  },
-  playAllBtn: {
-    backgroundColor: '#FFF0F0',
-    borderColor: '#FFCCCC',
-  },
-  playAllText: {
-    color: '#CC3333',
   },
   loadingText: {
     fontSize: 14,

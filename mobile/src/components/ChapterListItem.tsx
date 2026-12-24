@@ -74,12 +74,12 @@ export default function ChapterListItem({ chapter, onToggle, onRead, onWatch, is
       <View style={styles.actions}>
         {chapter.youtube_link && onWatch ? (
           <TouchableOpacity
-            style={styles.btnWatch}
+            style={[styles.btnWatch, { backgroundColor: colors.surface, borderColor: colors.border }]}
             onPress={() => onWatch(chapter)}
             accessibilityLabel={`Escuchar ${chapter.display_name}`}
             hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           >
-            <Text style={styles.btnWatchText}>▶</Text>
+            <Text style={[styles.btnWatchText, { color: colors.textSecondary }]}>▶</Text>
           </TouchableOpacity>
         ) : null}
         <TouchableOpacity
@@ -146,15 +146,12 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#FFF0F0',
     borderWidth: 1,
-    borderColor: '#FFCCCC',
     justifyContent: 'center',
     alignItems: 'center',
   },
   btnWatchText: {
     fontSize: 13,
-    color: '#CC3333',
     fontWeight: '700',
   },
   btnRead: {

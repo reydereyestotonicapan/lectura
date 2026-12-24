@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 class Activity extends Model
@@ -50,9 +51,25 @@ class Activity extends Model
         return $this->belongsToMany(User::class)->withPivot('read_at');
     }
 
-    public function scopeLatestFirst(Builder $builder): Builder
+    public function scopeSoonestFirst(Builder $builder): Builder
     {
-        return $builder->orderByDesc('scheduled_at');
+        return $builder->orderBy('scheduled_at');
+    }
+
+    /**
+     * Activities whose day has not passed yet: visible until the end of the day
+     * they finish (ends_at when set, otherwise the day of scheduled_at), so an
+     * activity stays listed all day long even after it starts.
+     */
+    public function scopeUpcoming(Builder $builder, ?Carbon $now = null): Builder
+    {
+        $startOfToday = ($now ?? Carbon::now())->copy()->startOfDay();
+
+        return $builder->where(static fn (Builder $query) => $query
+            ->where('ends_at', '>=', $startOfToday)
+            ->orWhere(static fn (Builder $query) => $query
+                ->whereNull('ends_at')
+                ->where('scheduled_at', '>=', $startOfToday)));
     }
 
     public function scopeWithIsReadFor(Builder $builder, User $user): Builder

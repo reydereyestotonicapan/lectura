@@ -14,13 +14,13 @@ class ActivityController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         return ActivityResource::collection(
-            Activity::with('ministry')->withIsReadFor($request->user())->latestFirst()->get()
+            Activity::with('ministry')->withIsReadFor($request->user())->upcoming()->soonestFirst()->get()
         );
     }
 
     public function unreadCount(Request $request): JsonResponse
     {
-        $unreadCount = Activity::unreadFor($request->user())->count();
+        $unreadCount = Activity::upcoming()->unreadFor($request->user())->count();
 
         return response()->json(['data' => [
             'unread_count' => $unreadCount,

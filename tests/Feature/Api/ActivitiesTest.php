@@ -71,3 +71,42 @@ it('still opens a past activity by id', function () {
         ->assertOk()
         ->assertJsonPath('data.name', 'Ayer');
 });
+
+it('lets guests list upcoming activities, all shown as read', function () {
+    activityAt('Ayer', '2026-12-23 19:00:00');
+    activityAt('Mañana', '2026-12-25 18:00:00');
+
+    $this->getJson('/api/activities')
+        ->assertOk()
+        ->assertJsonPath('data.*.name', ['Mañana'])
+        ->assertJsonPath('data.0.is_read', true);
+});
+
+it('lets guests open an activity detail', function () {
+    $activity = activityAt('Mañana', '2026-12-25 18:00:00');
+
+    $this->getJson("/api/activities/{$activity->id}")
+        ->assertOk()
+        ->assertJsonPath('data.name', 'Mañana')
+        ->assertJsonPath('data.is_read', true);
+});
+
+it('still tracks read state when a token is sent to the public list', function () {
+    $read = activityAt('Leída', '2026-12-25 18:00:00');
+    activityAt('Nueva', '2026-12-26 18:00:00');
+    $read->markAsReadBy($this->user);
+
+    $token = $this->user->createToken('test')->plainTextToken;
+
+    $this->withToken($token)
+        ->getJson('/api/activities')
+        ->assertOk()
+        ->assertJsonPath('data.*.is_read', [true, false]);
+});
+
+it('keeps unread count and mark-as-read behind auth', function () {
+    $activity = activityAt('Mañana', '2026-12-25 18:00:00');
+
+    $this->getJson('/api/activities/unread-count')->assertUnauthorized();
+    $this->postJson("/api/activities/{$activity->id}/read")->assertUnauthorized();
+});

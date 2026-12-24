@@ -22,6 +22,12 @@ Route::get('/readings/by-date/{date?}', [ReadingController::class, 'byDate']);
 Route::get('/readings/{day}/questions', [ReadingController::class, 'questions']);
 Route::get('/readings/{day}/chapters', [ChapterProgressController::class, 'show']);
 
+// Activities and virtual prayer are public information (guests see them too).
+// {activity} is numeric so it never captures /activities/unread-count.
+Route::get('/activities', [ActivityController::class, 'index']);
+Route::get('/activities/{activity}', [ActivityController::class, 'show'])->whereNumber('activity');
+Route::get('/virtual-prayer', [VirtualPrayerController::class, 'show']);
+
 // Kids readings public routes (no auth required)
 Route::get('/kids-readings', [KidsReadingController::class, 'index']);
 Route::get('/kids-readings/current', [KidsReadingController::class, 'current']);
@@ -41,11 +47,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/results/days', [ReadingController::class, 'resultDays']);
 
     // Activities (unread-count must be declared before {activity})
-    Route::get('/activities', [ActivityController::class, 'index']);
+    // Activities: read state is per user, so these stay behind auth
     Route::get('/activities/unread-count', [ActivityController::class, 'unreadCount']);
-    Route::get('/activities/{activity}', [ActivityController::class, 'show']);
     Route::post('/activities/{activity}/read', [ActivityController::class, 'markAsRead']);
-    Route::get('/virtual-prayer', [VirtualPrayerController::class, 'show']);
 
     // Chapter progress write routes
     Route::post('/chapters/{chapter}/progress', [ChapterProgressController::class, 'markRead']);

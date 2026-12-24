@@ -14,7 +14,7 @@ class ActivityController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         return ActivityResource::collection(
-            Activity::with('ministry')->withIsReadFor($request->user())->upcoming()->soonestFirst()->get()
+            Activity::with('ministry')->withIsReadFor($request->user('sanctum'))->upcoming()->soonestFirst()->get()
         );
     }
 
@@ -31,7 +31,7 @@ class ActivityController extends Controller
     public function show(Request $request, Activity $activity): ActivityResource
     {
         return new ActivityResource(
-            Activity::with('ministry')->withIsReadFor($request->user())->findOrFail($activity->getKey())
+            Activity::with('ministry')->withIsReadFor($request->user('sanctum'))->findOrFail($activity->getKey())
         );
     }
 

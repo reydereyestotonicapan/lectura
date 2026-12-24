@@ -39,10 +39,18 @@ async function openVirtualPrayer(): Promise<void> {
   }
 }
 
-export default function HeaderBar() {
+type HeaderBarProps = {
+  /**
+   * Guests see virtual prayer and activities (public information) but not the
+   * readings history or the unread marker, which both need an account.
+   */
+  isGuest?: boolean;
+};
+
+export default function HeaderBar({ isGuest = false }: HeaderBarProps) {
   const { colors } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<TodayStackParamList>>();
-  const { unreadCount, refresh: refreshUnread } = useUnreadActivities();
+  const { unreadCount, refresh: refreshUnread } = useUnreadActivities({ enabled: !isGuest });
   const { isOpen: isPrayerOpen, refresh: refreshPrayerStatus } = useVirtualPrayerStatus();
   const isCheckingPrayer = useRef(false);
 
@@ -67,14 +75,16 @@ export default function HeaderBar() {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={READINGS_LABEL}
-        onPress={() => navigation.navigate('ReadingsList')}
-        style={styles.button}
-      >
-        <Text style={styles.icon}>📖</Text>
-      </TouchableOpacity>
+      {!isGuest && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={READINGS_LABEL}
+          onPress={() => navigation.navigate('ReadingsList')}
+          style={styles.button}
+        >
+          <Text style={styles.icon}>📖</Text>
+        </TouchableOpacity>
+      )}
 
       <TouchableOpacity
         accessibilityRole="button"

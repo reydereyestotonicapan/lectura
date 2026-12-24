@@ -72,8 +72,16 @@ class Activity extends Model
                 ->where('scheduled_at', '>=', $startOfToday)));
     }
 
-    public function scopeWithIsReadFor(Builder $builder, User $user): Builder
+    /**
+     * Adds `is_read` for the given user. Guests have no read state to track,
+     * so for them every activity comes back as read (no unread markers).
+     */
+    public function scopeWithIsReadFor(Builder $builder, ?User $user): Builder
     {
+        if ($user === null) {
+            return $builder->selectRaw($builder->getQuery()->from.'.*, 1 as is_read');
+        }
+
         $userId = $user->getKey();
 
         return $builder->withExists([

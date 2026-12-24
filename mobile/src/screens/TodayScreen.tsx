@@ -60,9 +60,12 @@ export default function TodayScreen({ navigation }: Props) {
       ),
       headerRight: isGuest
         ? () => (
-            <TouchableOpacity onPress={exitGuestMode} style={headerStyles.btn}>
-              <Text style={[headerStyles.btnText, { color: colors.primary }]}>Iniciar sesión</Text>
-            </TouchableOpacity>
+            <View style={headerStyles.guestRight}>
+              <HeaderBar isGuest />
+              <TouchableOpacity onPress={exitGuestMode} style={headerStyles.btn}>
+                <Text style={[headerStyles.btnText, { color: colors.primary }]}>Iniciar sesión</Text>
+              </TouchableOpacity>
+            </View>
           )
         : () => <HeaderBar />,
     });
@@ -253,6 +256,10 @@ const headerStyles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '800',
     letterSpacing: -0.3,
+  },
+  guestRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   btn: {
     paddingHorizontal: 4,

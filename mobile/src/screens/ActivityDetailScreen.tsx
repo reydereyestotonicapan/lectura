@@ -17,6 +17,7 @@ import { LINK_BUTTON_LABEL, LINK_ERROR_MESSAGE } from '../constants/activityLink
 import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import ImageViewerModal from '../components/ImageViewerModal';
+import { useAuth } from '../auth/AuthContext';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'ActivityDetail'>;
 
@@ -29,6 +30,7 @@ export default function ActivityDetailScreen({ route }: Props) {
   const { activityId } = route.params;
   const { colors, isDark } = useTheme();
   const shadows = createShadows(isDark);
+  const { isGuest } = useAuth();
 
   const [activity, setActivity] = useState<Activity | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -44,7 +46,8 @@ export default function ActivityDetailScreen({ route }: Props) {
       const loadedActivity = await getActivity(activityId);
       setActivity(loadedActivity);
 
-      if (!loadedActivity.is_read) {
+      // Guests have no account to store read state on.
+      if (!isGuest && !loadedActivity.is_read) {
         markActivityAsRead(activityId).catch(() => {
           // The activity stays unread on the server; the detail remains visible.
         });
@@ -59,7 +62,7 @@ export default function ActivityDetailScreen({ route }: Props) {
     } finally {
       setIsLoading(false);
     }
-  }, [activityId]);
+  }, [activityId, isGuest]);
 
   useEffect(() => {
     load();

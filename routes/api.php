@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\DeleteAccountController;
 use App\Http\Controllers\Api\KidsReadingController;
 use App\Http\Controllers\Api\PushTokenController;
 use App\Http\Controllers\Api\ReadingController;
+use App\Http\Controllers\Api\SupportController;
 use App\Http\Controllers\Api\UserSettingsController;
 use App\Http\Controllers\Api\VirtualPrayerController;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +28,9 @@ Route::get('/readings/{day}/chapters', [ChapterProgressController::class, 'show'
 Route::get('/activities', [ActivityController::class, 'index']);
 Route::get('/activities/{activity}', [ActivityController::class, 'show'])->whereNumber('activity');
 Route::get('/virtual-prayer', [VirtualPrayerController::class, 'show']);
+
+// Support contact (WhatsApp) — public so it also helps users who can't sign in
+Route::get('/support', [SupportController::class, 'show']);
 
 // Kids readings public routes (no auth required)
 Route::get('/kids-readings', [KidsReadingController::class, 'index']);

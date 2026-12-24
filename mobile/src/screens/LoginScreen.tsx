@@ -22,6 +22,7 @@ import { useTheme, Radii, createShadows } from '../theme';
 import { emailLogin, firebaseLogin } from '../api/auth';
 import { firebaseAuth } from '../firebase';
 import { AuthStackParamList } from '../navigation/types';
+import { openSupportChat, SUPPORT_LABEL } from '../services/support';
 
 type Props = StackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -297,6 +298,18 @@ export default function LoginScreen({ navigation }: Props) {
             </View>
             <Text style={[styles.guestArrow, { color: colors.primary }]}>›</Text>
           </TouchableOpacity>
+
+          {/* Help for users who can't sign in */}
+          <TouchableOpacity
+            style={styles.supportLink}
+            onPress={() => openSupportChat()}
+            accessibilityRole="button"
+            accessibilityLabel={SUPPORT_LABEL}
+          >
+            <Text style={[styles.supportText, { color: colors.textMuted }]}>
+              ¿Necesitas ayuda? <Text style={{ color: colors.primary, fontWeight: '700' }}>💬 Escríbenos por WhatsApp</Text>
+            </Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -483,4 +496,6 @@ const styles = StyleSheet.create({
   guestTitle: { fontSize: 15, fontWeight: '700' },
   guestSub: { fontSize: 12, marginTop: 2 },
   guestArrow: { fontSize: 24, fontWeight: '300' },
+  supportLink: { alignItems: 'center', paddingVertical: 16, marginTop: 4 },
+  supportText: { fontSize: 14, textAlign: 'center' },
 });

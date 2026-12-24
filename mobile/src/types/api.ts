@@ -103,6 +103,11 @@ export interface ActivityReadResult {
   read_at: string;
 }
 
+export interface SupportInfo {
+  /** WhatsApp number in wa.me format (digits with country code), or null if none */
+  whatsapp_number: string | null;
+}
+
 export interface VirtualPrayerStatus {
   is_open: boolean;
   meet_url: string | null;

@@ -10,6 +10,7 @@ import { ApiUser } from '../types/api';
 import { AccountStackParamList } from '../navigation/types';
 import LoadingState from '../components/LoadingState';
 import AnimatedFade from '../components/ui/AnimatedFade';
+import { openSupportChat, SUPPORT_LABEL } from '../services/support';
 
 type Props = NativeStackScreenProps<AccountStackParamList, 'Profile'>;
 
@@ -83,6 +84,19 @@ export default function ProfileScreen({ navigation }: Props) {
             label="Cerrar sesión"
             onPress={signOut}
             destructive
+            colors={colors}
+          />
+        </View>
+      </AnimatedFade>
+
+      {/* Help */}
+      <AnimatedFade delay={140} style={styles.menuSection}>
+        <Text style={[styles.menuTitle, { color: colors.textMuted }]}>Ayuda</Text>
+        <View style={[dynamicStyles.menuCard]}>
+          <MenuItem
+            icon="💬"
+            label={SUPPORT_LABEL}
+            onPress={() => openSupportChat(user?.email)}
             colors={colors}
           />
         </View>

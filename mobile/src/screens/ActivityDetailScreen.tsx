@@ -16,6 +16,7 @@ import { buildCalendarEvent, CalendarEvent, shouldShowAppleCalendarButton } from
 import { LINK_BUTTON_LABEL, LINK_ERROR_MESSAGE } from '../constants/activityLink';
 import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
+import ImageViewerModal from '../components/ImageViewerModal';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'ActivityDetail'>;
 
@@ -33,6 +34,7 @@ export default function ActivityDetailScreen({ route }: Props) {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isNotFound, setIsNotFound] = useState(false);
+  const [isImageOpen, setIsImageOpen] = useState(false);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -104,12 +106,16 @@ export default function ActivityDetailScreen({ route }: Props) {
     >
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, shadows.sm]}>
         {activity.image_url && (
-          <Image
-            source={{ uri: activity.image_url }}
-            style={styles.image}
-            resizeMode="cover"
-            accessibilityLabel={activity.name}
-          />
+          <Pressable
+            onPress={() => setIsImageOpen(true)}
+            accessibilityRole="imagebutton"
+            accessibilityLabel={`Ver imagen completa de ${activity.name}`}
+          >
+            <Image source={{ uri: activity.image_url }} style={styles.image} resizeMode="cover" />
+            <View style={styles.expandBadge} pointerEvents="none">
+              <Text style={styles.expandText}>⤢</Text>
+            </View>
+          </Pressable>
         )}
 
         <View style={styles.body}>
@@ -146,6 +152,15 @@ export default function ActivityDetailScreen({ route }: Props) {
           )}
         </View>
       </View>
+
+      {activity.image_url && (
+        <ImageViewerModal
+          visible={isImageOpen}
+          uri={activity.image_url}
+          accessibilityLabel={activity.name}
+          onClose={() => setIsImageOpen(false)}
+        />
+      )}
     </ScrollView>
   );
 }
@@ -187,6 +202,22 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     aspectRatio: IMAGE_ASPECT_RATIO,
+  },
+  expandBadge: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  expandText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '700',
   },
   body: { padding: Spacing.lg },
   title: {

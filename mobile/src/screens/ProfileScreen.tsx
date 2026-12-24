@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Constants from 'expo-constants';
@@ -11,6 +11,8 @@ import { AccountStackParamList } from '../navigation/types';
 import LoadingState from '../components/LoadingState';
 import AnimatedFade from '../components/ui/AnimatedFade';
 import { openSupportChat, SUPPORT_LABEL } from '../services/support';
+import { ONBOARDING_MENU_LABEL } from '../constants/onboarding';
+import OnboardingScreen from './OnboardingScreen';
 
 type Props = NativeStackScreenProps<AccountStackParamList, 'Profile'>;
 
@@ -40,6 +42,7 @@ export default function ProfileScreen({ navigation }: Props) {
   const { colors, gradients, isDark } = useTheme();
   const shadows = createShadows(isDark);
   const [isLoading, setIsLoading] = useState(!user);
+  const [isIntroOpen, setIsIntroOpen] = useState(false);
 
   useEffect(() => {
     if (user) return;
@@ -99,8 +102,25 @@ export default function ProfileScreen({ navigation }: Props) {
             onPress={() => openSupportChat(user?.email)}
             colors={colors}
           />
+          <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
+          <MenuItem
+            icon="✨"
+            label={ONBOARDING_MENU_LABEL}
+            onPress={() => setIsIntroOpen(true)}
+            colors={colors}
+          />
         </View>
       </AnimatedFade>
+
+      {/* Full-screen modal so the tab bar doesn't show under the intro */}
+      <Modal
+        visible={isIntroOpen}
+        animationType="slide"
+        statusBarTranslucent
+        onRequestClose={() => setIsIntroOpen(false)}
+      >
+        <OnboardingScreen onFinish={() => setIsIntroOpen(false)} />
+      </Modal>
 
       {/* App info */}
       <AnimatedFade delay={180} style={styles.footer}>

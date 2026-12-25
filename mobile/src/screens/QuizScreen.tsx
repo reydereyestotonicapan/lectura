@@ -10,8 +10,8 @@ import {
   Platform,
   Modal,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme, Radii, Spacing, createShadows } from '../theme';
+import Icon from '../components/ui/Icon';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { TodayStackParamList } from '../navigation/types';
 import { getQuestions } from '../api/readings';
@@ -27,7 +27,7 @@ type Props = NativeStackScreenProps<TodayStackParamList, 'Quiz'>;
 
 export default function QuizScreen({ route, navigation }: Props) {
   const { dayId } = route.params;
-  const { colors, gradients, isDark } = useTheme();
+  const { colors, isDark } = useTheme();
   const shadows = createShadows(isDark);
   const { isGuest, exitGuestMode } = useAuth();
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -101,9 +101,9 @@ export default function QuizScreen({ route, navigation }: Props) {
       <View style={[styles.completedContainer, { backgroundColor: colors.background }]}>
         <AnimatedFade style={styles.completedContent}>
           <View style={[styles.completedIconWrap, { backgroundColor: colors.successBg, borderColor: colors.successBorder }]}>
-            <Text style={[styles.completedIcon, { color: colors.success }]}>✓</Text>
+            <Icon name="check" size={32} color={colors.success} />
           </View>
-          <Text style={[styles.completedTitle, { color: colors.textPrimary }]}>¡Ya completaste esto!</Text>
+          <Text style={[styles.completedTitle, { color: colors.textPrimary }]}>Ya completaste este día</Text>
           <Text style={[styles.completedMsg, { color: colors.textMuted }]}>
             Ya contestaste las preguntas de este día.
           </Text>
@@ -158,18 +158,13 @@ export default function QuizScreen({ route, navigation }: Props) {
                 onPress={handleSubmit}
                 disabled={!canSubmit || isSubmitting}
                 activeOpacity={0.88}
-                style={[styles.submitBtn, shadows.gold, (!canSubmit || isSubmitting) && styles.submitBtnDisabled]}
+                style={[styles.submitBtn, (!canSubmit || isSubmitting) && styles.submitBtnDisabled]}
               >
-                <LinearGradient
-                  colors={!canSubmit ? [colors.textDisabled, colors.borderMed] : gradients.gold}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.submitGradient}
-                >
-                  <Text style={styles.submitText}>
+                <View style={[styles.submitGradient, { backgroundColor: !canSubmit ? colors.textDisabled : colors.primary }]}>
+                  <Text style={[styles.submitText, { color: colors.textInverse }]}>
                     {isSubmitting ? 'Enviando…' : 'Enviar respuestas'}
                   </Text>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
             </View>
           }
@@ -181,18 +176,18 @@ export default function QuizScreen({ route, navigation }: Props) {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalSheet, { backgroundColor: colors.surface }]}>
             <View style={[styles.modalHandle, { backgroundColor: colors.border }]} />
-            <Text style={styles.modalIcon}>🎉</Text>
-            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>¡Ya casi terminas!</Text>
+            <Icon name="bookmark" size={32} color={colors.primary} style={styles.modalIcon} />
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Guarda tus respuestas</Text>
             <Text style={[styles.modalMessage, { color: colors.textMuted }]}>
               Crea tu cuenta para guardar tus respuestas, ver tu historial y ganar reconocimientos mensuales.
             </Text>
             <TouchableOpacity
-              style={[styles.modalPrimary, shadows.gold]}
+              style={[styles.modalPrimary]}
               onPress={() => { setShowLoginModal(false); exitGuestMode(); }}
             >
-              <LinearGradient colors={gradients.gold} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.modalPrimaryGradient}>
-                <Text style={styles.modalPrimaryText}>Iniciar sesión</Text>
-              </LinearGradient>
+              <View style={[styles.modalPrimaryGradient, { backgroundColor: colors.primary }]}>
+                <Text style={[styles.modalPrimaryText, { color: colors.textInverse }]}>Iniciar sesión</Text>
+              </View>
             </TouchableOpacity>
             <TouchableOpacity style={styles.modalSecondary} onPress={() => setShowLoginModal(false)}>
               <Text style={[styles.modalSecondaryText, { color: colors.textMuted }]}>Seguir explorando</Text>
@@ -217,8 +212,8 @@ const styles = StyleSheet.create({
   },
   progressTrack: {
     flex: 1,
-    height: 5,
-    borderRadius: 3,
+    height: 4,
+    borderRadius: 2,
     overflow: 'hidden',
   },
   progressFill: {
@@ -227,7 +222,7 @@ const styles = StyleSheet.create({
   },
   progressLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     minWidth: 36,
     textAlign: 'right',
   },
@@ -237,8 +232,8 @@ const styles = StyleSheet.create({
   submitWrap: { marginTop: 8, paddingBottom: 8 },
   submitBtn: { borderRadius: Radii.xl, overflow: 'hidden' },
   submitBtnDisabled: { shadowOpacity: 0, elevation: 0 },
-  submitGradient: { paddingVertical: 18, alignItems: 'center', borderRadius: Radii.xl },
-  submitText: { color: '#fff', fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
+  submitGradient: { paddingVertical: 16, alignItems: 'center', borderRadius: Radii.xl },
+  submitText: { fontSize: 17, fontWeight: '600' },
 
   completedContainer: {
     flex: 1,
@@ -256,16 +251,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 24,
   },
-  completedIcon: { fontSize: 36 },
-  completedTitle: { fontSize: 24, fontWeight: '800', marginBottom: 12, textAlign: 'center' },
-  completedMsg: { fontSize: 16, textAlign: 'center', lineHeight: 24, marginBottom: 32 },
+  completedTitle: { fontSize: 22, fontWeight: '600', marginBottom: 12, textAlign: 'center' },
+  completedMsg: { fontSize: 17, textAlign: 'center', lineHeight: 24, marginBottom: 32 },
   backBtn: {
     borderWidth: 1.5,
-    paddingVertical: 14,
+    paddingVertical: 16,
     paddingHorizontal: 36,
     borderRadius: Radii.lg,
   },
-  backBtnText: { fontSize: 16, fontWeight: '600' },
+  backBtnText: { fontSize: 17, fontWeight: '500' },
 
   // Modal styles
   modalOverlay: {
@@ -286,12 +280,12 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     marginBottom: 28,
   },
-  modalIcon: { fontSize: 44, marginBottom: 12 },
-  modalTitle: { fontSize: 22, fontWeight: '800', marginBottom: 12, textAlign: 'center' },
+  modalIcon: { marginBottom: 12 },
+  modalTitle: { fontSize: 22, fontWeight: '600', marginBottom: 12, textAlign: 'center' },
   modalMessage: { fontSize: 15, textAlign: 'center', lineHeight: 23, marginBottom: 28 },
   modalPrimary: { width: '100%', borderRadius: Radii.lg, overflow: 'hidden', marginBottom: 12 },
-  modalPrimaryGradient: { paddingVertical: 17, alignItems: 'center', borderRadius: Radii.lg },
-  modalPrimaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  modalSecondary: { paddingVertical: 14, alignItems: 'center', width: '100%' },
+  modalPrimaryGradient: { paddingVertical: 16, alignItems: 'center', borderRadius: Radii.lg },
+  modalPrimaryText: { fontSize: 17, fontWeight: '600' },
+  modalSecondary: { paddingVertical: 16, alignItems: 'center', width: '100%' },
   modalSecondaryText: { fontSize: 15 },
 });

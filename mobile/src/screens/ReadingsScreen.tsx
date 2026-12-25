@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useTheme, Radii, Spacing, createShadows } from '../theme';
+import Icon from '../components/ui/Icon';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { TodayStackParamList } from '../navigation/types';
@@ -11,6 +12,8 @@ import EmptyState from '../components/EmptyState';
 import AnimatedFade from '../components/ui/AnimatedFade';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'ReadingsList'>;
+
+const sentenceCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function DayCard({ day, onPress, index }: { day: Day; onPress: () => void; index: number }) {
   const { colors, isDark } = useTheme();
@@ -37,20 +40,22 @@ function DayCard({ day, onPress, index }: { day: Day; onPress: () => void; index
         <View style={styles.cardBody}>
           <View style={styles.cardTop}>
             <View style={styles.cardLeft}>
-              <Text style={[styles.dayMonth, { color: colors.gold }]}>{day.day_month}</Text>
+              <Text style={[styles.dayMonth, { color: colors.textMuted }]}>{day.day_month}</Text>
               <Text style={[styles.chapters, { color: colors.textPrimary }]} numberOfLines={1}>{day.chapters}</Text>
               <Text style={[styles.date, { color: colors.textMuted }]}>
-                {new Date(day.date_assigned + 'T00:00:00').toLocaleDateString('es-ES', {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'short',
-                })}
+                {sentenceCase(
+                  new Date(day.date_assigned + 'T00:00:00').toLocaleDateString('es-ES', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'short',
+                  })
+                )}
               </Text>
             </View>
 
             {completed ? (
               <View style={[styles.completedBadge, { backgroundColor: colors.successBg, borderColor: colors.successBorder }]}>
-                <Text style={[styles.completedText, { color: colors.success }]}>✓</Text>
+                <Icon name="check" size={14} color={colors.success} />
               </View>
             ) : pending > 0 ? (
               <View style={[styles.pendingBadge, { backgroundColor: colors.warningBg, borderColor: colors.warningBorder }]}>
@@ -60,7 +65,7 @@ function DayCard({ day, onPress, index }: { day: Day; onPress: () => void; index
           </View>
         </View>
 
-        <Text style={[styles.arrow, { color: colors.textDisabled }]}>›</Text>
+        <Icon name="chevron-right" size={16} color={colors.textMuted} style={styles.arrow} />
       </TouchableOpacity>
     </AnimatedFade>
   );
@@ -128,9 +133,9 @@ export default function ReadingsScreen({ navigation }: Props) {
     if (error) return <ErrorState message={error} onRetry={init} />;
     if (days.length === 0) {
       return scope === 'upcoming' ? (
-        <EmptyState icon="🌱" message="No hay próximas lecturas" detail="Ya estás al día con el plan." />
+        <EmptyState icon="check-circle" message="No hay próximas lecturas" detail="Ya estás al día con el plan" />
       ) : (
-        <EmptyState icon="📅" message="Sin lecturas disponibles" detail="Vuelve más tarde." />
+        <EmptyState icon="calendar" message="Sin lecturas disponibles" detail="Vuelve más tarde" />
       );
     }
     return (
@@ -199,28 +204,26 @@ const styles = StyleSheet.create({
   },
   segmentBtn: {
     flex: 1,
-    paddingVertical: 9,
+    paddingVertical: 8,
     borderRadius: Radii.md,
     alignItems: 'center',
   },
   segmentText: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '600',
   },
   footer: { marginVertical: 16 },
   header: {
     fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 14,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontWeight: '500',
+    marginBottom: 12,
   },
 
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: Radii.xl,
-    marginBottom: 10,
+    marginBottom: 8,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -239,21 +242,17 @@ const styles = StyleSheet.create({
   },
   cardLeft: { flex: 1 },
   dayMonth: {
-    fontSize: 10,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: 3,
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   chapters: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 3,
-    letterSpacing: -0.2,
+    fontSize: 17,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   date: {
     fontSize: 12,
-    textTransform: 'capitalize',
   },
   completedBadge: {
     width: 28,
@@ -265,7 +264,7 @@ const styles = StyleSheet.create({
   },
   completedText: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   pendingBadge: {
     width: 28,
@@ -277,11 +276,9 @@ const styles = StyleSheet.create({
   },
   pendingText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   arrow: {
-    fontSize: 22,
-    paddingRight: 14,
-    fontWeight: '300',
+    paddingRight: 16,
   },
 });

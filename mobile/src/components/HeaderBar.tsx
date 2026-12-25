@@ -1,5 +1,5 @@
 import React, { useCallback, useRef } from 'react';
-import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TodayStackParamList } from '../navigation/types';
@@ -14,6 +14,7 @@ import {
 } from '../constants/virtualPrayer';
 import { useVirtualPrayerStatus } from '../hooks/useVirtualPrayerStatus';
 import LiveIndicator from './LiveIndicator';
+import Icon from './ui/Icon';
 
 const READINGS_LABEL = 'Lecturas';
 const ACTIVITIES_LABEL = 'Actividades';
@@ -82,7 +83,7 @@ export default function HeaderBar({ isGuest = false }: HeaderBarProps) {
           onPress={() => navigation.navigate('ReadingsList')}
           style={styles.button}
         >
-          <Text style={styles.icon}>📖</Text>
+          <Icon name="calendar" size={20} color={colors.textSecondary} />
         </TouchableOpacity>
       )}
 
@@ -92,7 +93,7 @@ export default function HeaderBar({ isGuest = false }: HeaderBarProps) {
         onPress={handleVirtualPrayerPress}
         style={styles.button}
       >
-        <Text style={styles.icon}>🙏</Text>
+        <Icon name="video" size={20} color={isPrayerOpen ? colors.primary : colors.textSecondary} />
         {isPrayerOpen && <LiveIndicator />}
       </TouchableOpacity>
 
@@ -102,7 +103,7 @@ export default function HeaderBar({ isGuest = false }: HeaderBarProps) {
         onPress={() => navigation.navigate('ActivityList')}
         style={styles.button}
       >
-        <Text style={styles.icon}>🔔</Text>
+        <Icon name="bell" size={20} color={colors.textSecondary} />
         {shouldShowUnreadIndicator(unreadCount) && (
           <View
             testID="unread-indicator"
@@ -121,15 +122,12 @@ const styles = StyleSheet.create({
   },
   button: {
     paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  icon: {
-    fontSize: 22,
+    paddingVertical: 8,
   },
   indicator: {
     position: 'absolute',
-    top: 2,
-    right: 6,
+    top: 4,
+    right: 4,
     width: UNREAD_INDICATOR_SIZE,
     height: UNREAD_INDICATOR_SIZE,
     borderRadius: UNREAD_INDICATOR_SIZE / 2,

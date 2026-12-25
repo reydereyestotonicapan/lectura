@@ -12,7 +12,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import YoutubePlayer, { PLAYER_ERRORS, PLAYER_STATES, YoutubeIframeRef } from 'react-native-youtube-iframe';
 import { useKeepAwake } from 'expo-keep-awake';
-import { useTheme, Radii, Spacing } from '../theme';
+import { useTheme, Radii, Spacing, palette } from '../theme';
+import Icon from './ui/Icon';
 import { ChapterWithProgress } from '../types/chapter';
 
 /**
@@ -239,7 +240,7 @@ function PlayerContent({
           accessibilityLabel="Cerrar reproductor"
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <Text style={[styles.closeText, { color: colors.textPrimary }]}>✕</Text>
+          <Icon name="x" size={18} color={colors.textPrimary} />
         </TouchableOpacity>
       </View>
 
@@ -286,7 +287,7 @@ function PlayerContent({
             style={[styles.ctrlBtn, { borderColor: colors.border }, index === 0 && styles.disabled]}
             accessibilityLabel="Capítulo anterior"
           >
-            <Text style={[styles.ctrlText, { color: colors.textPrimary }]}>⏮</Text>
+            <Icon name="skip-back" size={18} color={colors.textPrimary} />
           </TouchableOpacity>
         ) : null}
 
@@ -296,7 +297,7 @@ function PlayerContent({
           style={[styles.playBtn, { backgroundColor: colors.gold }, currentFailed && styles.disabled]}
           accessibilityLabel={finishedAll ? 'Reproducir de nuevo' : playing ? 'Pausar' : 'Reproducir'}
         >
-          <Text style={styles.playText}>{finishedAll ? '↺' : playing ? '❚❚' : '▶'}</Text>
+          <Icon name={finishedAll ? 'rotate-ccw' : playing ? 'pause' : 'play'} size={22} color={palette.cream900} />
         </TouchableOpacity>
 
         {!isSingle ? (
@@ -306,14 +307,14 @@ function PlayerContent({
             style={[styles.ctrlBtn, { borderColor: colors.border }, isLast && styles.disabled]}
             accessibilityLabel="Capítulo siguiente"
           >
-            <Text style={[styles.ctrlText, { color: colors.textPrimary }]}>⏭</Text>
+            <Icon name="skip-forward" size={18} color={colors.textPrimary} />
           </TouchableOpacity>
         ) : null}
       </View>
 
       {finishedAll ? (
         <Text style={[styles.doneText, { color: colors.success }]}>
-          {isSingle ? 'Capítulo terminado ✓' : '¡Terminaste todos los capítulos! ✓'}
+          {isSingle ? 'Capítulo terminado' : 'Terminaste todos los capítulos'}
         </Text>
       ) : null}
 
@@ -384,13 +385,11 @@ const styles = StyleSheet.create({
   },
   headerLabel: {
     fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    fontWeight: '500',
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '600',
     marginTop: 2,
   },
   closeBtn: {
@@ -402,8 +401,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   closeText: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '600',
   },
   errorBox: {
     flex: 1,
@@ -413,7 +412,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: '#fff',
-    fontSize: 14,
+    fontSize: 15,
     textAlign: 'center',
     marginBottom: 12,
   },
@@ -425,14 +424,14 @@ const styles = StyleSheet.create({
   },
   errorBtnText: {
     color: '#fff',
-    fontWeight: '700',
+    fontWeight: '600',
   },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 24,
-    paddingVertical: 18,
+    paddingVertical: 16,
   },
   ctrlBtn: {
     width: 48,
@@ -443,7 +442,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ctrlText: {
-    fontSize: 18,
+    fontSize: 17,
   },
   playBtn: {
     width: 64,
@@ -455,15 +454,15 @@ const styles = StyleSheet.create({
   playText: {
     color: '#fff',
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   disabled: {
     opacity: 0.35,
   },
   doneText: {
     textAlign: 'center',
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '600',
     marginBottom: 8,
   },
   queue: {
@@ -476,22 +475,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radii.md,
     paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     marginBottom: 8,
   },
   queueIndex: {
     width: 26,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   queueTitle: {
     flex: 1,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   queueBadge: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     marginLeft: 8,
   },
   youtubeLink: {

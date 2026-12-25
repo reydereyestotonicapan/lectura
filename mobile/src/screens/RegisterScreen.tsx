@@ -10,17 +10,17 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StackScreenProps } from '@react-navigation/stack';
 import { useAuth } from '../auth/AuthContext';
 import { useTheme, Radii, createShadows } from '../theme';
+import Icon from '../components/ui/Icon';
 import { register } from '../api/auth';
 import { AuthStackParamList } from '../navigation/types';
 
 type Props = StackScreenProps<AuthStackParamList, 'Register'>;
 
 export default function RegisterScreen({ navigation }: Props) {
-  const { colors, gradients, isDark } = useTheme();
+  const { colors, isDark } = useTheme();
   const shadows = createShadows(isDark);
   const { signIn } = useAuth();
 
@@ -83,14 +83,14 @@ export default function RegisterScreen({ navigation }: Props) {
         bounces={false}
       >
         {/* Header */}
-        <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <View style={[styles.hero, { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border }]}>
           <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
-            <Text style={styles.backArrow}>‹</Text>
-            <Text style={styles.backLabel}>Iniciar sesión</Text>
+            <Icon name="chevron-left" size={20} color={colors.textSecondary} />
+            <Text style={[styles.backLabel, { color: colors.textSecondary }]}>Iniciar sesión</Text>
           </TouchableOpacity>
-          <Text style={styles.heroTitle}>Crear cuenta</Text>
-          <Text style={styles.heroSub}>Únete al plan de lectura</Text>
-        </LinearGradient>
+          <Text style={[styles.heroTitle, { color: colors.textPrimary }]}>Crear cuenta</Text>
+          <Text style={[styles.heroSub, { color: colors.textMuted }]}>Únete al plan de lectura</Text>
+        </View>
 
         {/* Form sheet */}
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
@@ -179,29 +179,24 @@ export default function RegisterScreen({ navigation }: Props) {
           ) : null}
 
           <TouchableOpacity
-            style={[styles.primaryBtn, shadows.gold, isLoading && styles.btnDisabled]}
+            style={[styles.primaryBtn, isLoading && styles.btnDisabled]}
             onPress={handleRegister}
             disabled={isLoading}
             activeOpacity={0.88}
           >
-            <LinearGradient
-              colors={isLoading ? [colors.textDisabled, colors.borderMed] : gradients.gold}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.primaryGradient}
-            >
+            <View style={[styles.primaryGradient, { backgroundColor: isLoading ? colors.textDisabled : colors.primary }]}>
               {isLoading ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text style={styles.primaryText}>Crear cuenta</Text>
+                <Text style={[styles.primaryText, { color: colors.textInverse }]}>Crear cuenta</Text>
               )}
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.loginWrap} onPress={() => navigation.goBack()} activeOpacity={0.7}>
             <Text style={[styles.loginText, { color: colors.textMuted }]}>
               ¿Ya tienes cuenta?{' '}
-              <Text style={{ color: colors.primary, fontWeight: '700' }}>Iniciar sesión</Text>
+              <Text style={{ color: colors.primary, fontWeight: '600' }}>Iniciar sesión</Text>
             </Text>
           </TouchableOpacity>
         </View>
@@ -227,25 +222,20 @@ const styles = StyleSheet.create({
   },
   backArrow: {
     fontSize: 28,
-    color: 'rgba(255,252,240,0.9)',
     lineHeight: 30,
-    fontWeight: '300',
+    fontWeight: '400',
   },
   backLabel: {
     fontSize: 15,
-    color: 'rgba(255,252,240,0.9)',
     fontWeight: '500',
   },
   heroTitle: {
-    fontSize: 32,
-    fontWeight: '900',
-    color: '#FFFCF0',
-    letterSpacing: -0.6,
-    marginBottom: 6,
+    fontSize: 28,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   heroSub: {
     fontSize: 15,
-    color: 'rgba(255,252,240,0.75)',
   },
   sheet: {
     flex: 1,
@@ -261,8 +251,8 @@ const styles = StyleSheet.create({
   },
   input: {
     paddingHorizontal: 16,
-    paddingVertical: 15,
-    fontSize: 16,
+    paddingVertical: 16,
+    fontSize: 17,
   },
   errorBadge: {
     borderRadius: Radii.md,
@@ -271,7 +261,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   errorText: {
-    fontSize: 14,
+    fontSize: 15,
     textAlign: 'center',
   },
   primaryBtn: {
@@ -280,15 +270,13 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   primaryGradient: {
-    paddingVertical: 17,
+    paddingVertical: 16,
     alignItems: 'center',
     borderRadius: Radii.lg,
   },
   primaryText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.2,
+    fontSize: 17,
+    fontWeight: '600',
   },
   btnDisabled: { opacity: 0.6 },
   loginWrap: {
@@ -296,6 +284,6 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   loginText: {
-    fontSize: 14,
+    fontSize: 15,
   },
 });

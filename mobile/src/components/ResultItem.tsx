@@ -80,19 +80,19 @@ export default function ResultItem({ question, result }: Props) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: Radii.xl,
-    padding: 18,
-    marginBottom: 14,
+    padding: 16,
+    marginBottom: 12,
     borderWidth: 1,
     marginHorizontal: 16,
   },
   questionText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     lineHeight: 22,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   answersWrap: {
-    gap: 6,
+    gap: 4,
   },
   answer: {
     borderWidth: 1.5,
@@ -100,20 +100,20 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   answerText: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 20,
   },
   pendingBadge: {
     borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: Radii.md,
     alignSelf: 'flex-start',
     marginBottom: 12,
   },
   pendingText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   commentBox: {
     borderRadius: Radii.md,
@@ -121,14 +121,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   commentLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    marginBottom: 6,
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   commentText: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 21,
   },
 });

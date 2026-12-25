@@ -16,7 +16,7 @@ type Props = NativeStackScreenProps<TodayStackParamList, 'ActivityList'>;
 const EMPTY_MESSAGE = 'No hay actividades por el momento';
 const LOAD_ERROR_MESSAGE = 'No se pudo cargar las actividades. Verifica tu conexión.';
 const UNREAD_LABEL = 'No leída';
-const EMPTY_ICON = '🔔';
+const EMPTY_ICON = 'bell' as const;
 const UNREAD_DOT_SIZE = 10;
 
 export default function ActivityListScreen({ navigation }: Props) {
@@ -113,16 +113,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 4,
   },
   name: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    fontWeight: '500',
     lineHeight: 22,
   },
   unreadName: {
-    fontWeight: '800',
+    fontWeight: '600',
   },
   unreadDot: {
     width: UNREAD_DOT_SIZE,
@@ -131,6 +131,6 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   schedule: {
-    fontSize: 14,
+    fontSize: 15,
   },
 });

@@ -51,9 +51,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     opacity: 0.5,
   },
   dotCenter: {

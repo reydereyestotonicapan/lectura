@@ -18,7 +18,7 @@ export default function HistoryStack() {
     <Stack.Navigator
       screenOptions={{
         headerTitleAlign: 'left',
-        headerTitleStyle: { fontSize: 18, fontWeight: '600', color: colors.textPrimary },
+        headerTitleStyle: { fontSize: 17, fontWeight: '500', color: colors.textPrimary },
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,
         headerTintColor: colors.primary,

@@ -194,9 +194,9 @@ export default function TodayScreen({ navigation }: Props) {
   if (error) return <ErrorState message={error} onRetry={load} />;
   if (notFound) return (
     <EmptyState
-      icon="🌅"
+      icon="sunrise"
       message="Sin lectura para hoy"
-      detail="Vuelve mañana para continuar tu plan de lectura."
+      detail="Vuelve mañana para continuar tu plan de lectura"
     />
   );
   if (!day) return null;
@@ -250,23 +250,23 @@ const headerStyles = StyleSheet.create({
   icon: {
     width: 28,
     height: 28,
-    borderRadius: 6,
+    borderRadius: 8,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    fontSize: 22,
+    fontWeight: '600',
   },
   guestRight: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginRight: 8,
   },
   btn: {
     paddingHorizontal: 4,
     paddingVertical: 4,
   },
   btnText: {
-    fontWeight: '600',
+    fontWeight: '500',
     fontSize: 15,
   },
 });

@@ -12,13 +12,13 @@ import {
   Platform,
   Image,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StackScreenProps } from '@react-navigation/stack';
 import { GoogleAuthProvider, OAuthProvider, signInWithCredential } from 'firebase/auth';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { generateNonce } from '../utils/generateNonce';
 import { useAuth } from '../auth/AuthContext';
-import { useTheme, Radii, createShadows } from '../theme';
+import { useTheme, Radii } from '../theme';
+import Icon from '../components/ui/Icon';
 import { emailLogin, firebaseLogin } from '../api/auth';
 import { firebaseAuth } from '../firebase';
 import { AuthStackParamList } from '../navigation/types';
@@ -41,8 +41,7 @@ try {
 }
 
 export default function LoginScreen({ navigation }: Props) {
-  const { colors, gradients, isDark } = useTheme();
-  const shadows = createShadows(isDark);
+  const { colors } = useTheme();
   const { signIn, enterGuestMode } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState('');
@@ -152,31 +151,31 @@ export default function LoginScreen({ navigation }: Props) {
       >
 
         {/* Hero gradient section */}
-        <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <View style={[styles.hero, { backgroundColor: colors.background }]}>
           <Image
             source={require('../../assets/app-icon.png')}
             style={styles.heroIcon}
             resizeMode="contain"
           />
-          <Text style={styles.heroTitle}>gRafé</Text>
+          <Text style={[styles.heroTitle, { color: colors.textPrimary }]}>gRafé</Text>
           <View style={styles.verseCard}>
-            <Text style={styles.verseText}>
+            <Text style={[styles.verseText, { color: colors.textSecondary }]}>
               "Toda la Escritura es inspirada por Dios, y útil para enseñar, para redargüir, para corregir, para instruir en justicia."
             </Text>
-            <Text style={styles.verseRef}>— 2 Timoteo 3:16</Text>
+            <Text style={[styles.verseRef, { color: colors.textMuted }]}>2 Timoteo 3:16</Text>
           </View>
-        </LinearGradient>
+        </View>
 
         {/* Form sheet */}
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
           <Text style={[styles.sheetTitle, { color: colors.textPrimary }]}>Iniciar sesión</Text>
 
           {/* Email input */}
-          <View style={[styles.inputWrap, { backgroundColor: colors.surface, borderColor: emailFocused ? colors.gold : colors.border }, emailFocused && shadows.xs]}>
+          <View style={[styles.inputWrap, { backgroundColor: colors.surface, borderColor: emailFocused ? colors.gold : colors.border }, ]}>
             <TextInput
               style={[styles.input, { color: colors.textPrimary }]}
               placeholder="Correo electrónico"
-              placeholderTextColor={colors.textDisabled}
+              placeholderTextColor={colors.textMuted}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
@@ -191,12 +190,12 @@ export default function LoginScreen({ navigation }: Props) {
           </View>
 
           {/* Password input */}
-          <View style={[styles.inputWrap, { backgroundColor: colors.surface, borderColor: passwordFocused ? colors.gold : colors.border }, passwordFocused && shadows.xs]}>
+          <View style={[styles.inputWrap, { backgroundColor: colors.surface, borderColor: passwordFocused ? colors.gold : colors.border }, ]}>
             <TextInput
               ref={passwordRef}
               style={[styles.input, { color: colors.textPrimary }]}
               placeholder="Contraseña"
-              placeholderTextColor={colors.textDisabled}
+              placeholderTextColor={colors.textMuted}
               secureTextEntry
               autoCapitalize="none"
               autoCorrect={false}
@@ -215,7 +214,7 @@ export default function LoginScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('ForgotPassword')}
             activeOpacity={0.7}
           >
-            <Text style={[styles.forgotText, { color: colors.primary }]}>¿Ha olvidado su contraseña?</Text>
+            <Text style={[styles.forgotText, { color: colors.primary }]}>¿Olvidaste tu contraseña?</Text>
           </TouchableOpacity>
 
           {error ? (
@@ -226,23 +225,18 @@ export default function LoginScreen({ navigation }: Props) {
 
           {/* Primary login button */}
           <TouchableOpacity
-            style={[styles.primaryBtn, shadows.gold, isLoading && styles.btnDisabled]}
+            style={[styles.primaryBtn, isLoading && styles.btnDisabled]}
             onPress={handleEmailLogin}
             disabled={isLoading}
             activeOpacity={0.88}
           >
-            <LinearGradient
-              colors={isLoading ? [colors.textDisabled, colors.borderMed] : gradients.gold}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.primaryGradient}
-            >
+            <View style={[styles.primaryGradient, { backgroundColor: isLoading ? colors.textDisabled : colors.primary }]}>
               {isLoading ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={colors.textInverse} />
               ) : (
-                <Text style={styles.primaryText}>Iniciar sesión</Text>
+                <Text style={[styles.primaryText, { color: colors.textInverse }]}>Iniciar sesión</Text>
               )}
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
 
           {/* Create account link */}
@@ -253,20 +247,20 @@ export default function LoginScreen({ navigation }: Props) {
           >
             <Text style={[styles.registerText, { color: colors.textMuted }]}>
               ¿No tienes cuenta?{' '}
-              <Text style={{ color: colors.primary, fontWeight: '700' }}>Abrir una cuenta</Text>
+              <Text style={{ color: colors.primary, fontWeight: '500' }}>Crear cuenta</Text>
             </Text>
           </TouchableOpacity>
 
           {/* Divider */}
           <View style={styles.divider}>
             <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-            <Text style={[styles.dividerText, { color: colors.textDisabled }]}>o continúa con</Text>
+            <Text style={[styles.dividerText, { color: colors.textMuted }]}>o continúa con</Text>
             <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
           </View>
 
           {/* Google */}
           <TouchableOpacity
-            style={[styles.googleBtn, { backgroundColor: colors.surface, borderColor: colors.border }, shadows.xs, isLoading && styles.btnDisabled]}
+            style={[styles.googleBtn, { backgroundColor: colors.surface, borderColor: colors.border }, isLoading && styles.btnDisabled]}
             onPress={handleGoogleSignIn}
             disabled={isLoading}
             activeOpacity={0.85}
@@ -288,15 +282,15 @@ export default function LoginScreen({ navigation }: Props) {
 
           {/* Guest option */}
           <View style={[styles.guestSep, { backgroundColor: colors.border }]} />
-          <TouchableOpacity style={[styles.guestBtn, { backgroundColor: colors.goldFaint, borderColor: colors.goldLight }]} onPress={enterGuestMode} activeOpacity={0.8}>
+          <TouchableOpacity style={[styles.guestBtn, { backgroundColor: colors.surface, borderColor: colors.border }]} onPress={enterGuestMode} activeOpacity={0.8}>
             <View style={styles.guestLeft}>
-              <Text style={styles.guestIcon}>👁</Text>
+              <Icon name="eye" color={colors.textSecondary} />
               <View>
                 <Text style={[styles.guestTitle, { color: colors.primary }]}>Explorar como invitado</Text>
                 <Text style={[styles.guestSub, { color: colors.textMuted }]}>Ve la lectura y preguntas de hoy · Sin cuenta</Text>
               </View>
             </View>
-            <Text style={[styles.guestArrow, { color: colors.primary }]}>›</Text>
+            <Icon name="chevron-right" size={16} color={colors.textMuted} />
           </TouchableOpacity>
 
           {/* Help for users who can't sign in */}
@@ -307,7 +301,7 @@ export default function LoginScreen({ navigation }: Props) {
             accessibilityLabel={SUPPORT_LABEL}
           >
             <Text style={[styles.supportText, { color: colors.textMuted }]}>
-              ¿Necesitas ayuda? <Text style={{ color: colors.primary, fontWeight: '700' }}>💬 Escríbenos por WhatsApp</Text>
+              ¿Necesitas ayuda? <Text style={{ color: colors.primary, fontWeight: '500' }}>Escríbenos por WhatsApp</Text>
             </Text>
           </TouchableOpacity>
         </View>
@@ -326,70 +320,57 @@ const styles = StyleSheet.create({
   hero: {
     alignItems: 'center',
     paddingTop: 64,
-    paddingBottom: 44,
+    paddingBottom: 32,
     paddingHorizontal: 32,
   },
   heroIcon: {
-    width: 80,
-    height: 80,
+    width: 64,
+    height: 64,
     marginBottom: 12,
-    borderRadius: 20,
+    borderRadius: 16,
   },
   heroTitle: {
-    fontSize: 42,
-    fontWeight: '900',
-    color: '#FFFCF0',
-    marginBottom: 24,
-    letterSpacing: -1,
+    fontSize: 28,
+    fontWeight: '500',
+    marginBottom: 20,
   },
   verseCard: {
-    backgroundColor: 'rgba(255,252,240,0.12)',
-    borderRadius: Radii.lg,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255,252,240,0.2)',
     maxWidth: 300,
   },
   verseText: {
-    fontSize: 14,
-    color: 'rgba(255,252,240,0.9)',
+    fontSize: 15,
     textAlign: 'center',
-    lineHeight: 22,
-    fontStyle: 'italic',
+    lineHeight: 24,
   },
   verseRef: {
-    fontSize: 12,
-    color: 'rgba(255,252,240,0.6)',
+    fontSize: 13,
     marginTop: 8,
     textAlign: 'center',
-    fontStyle: 'italic',
   },
 
   // Sheet
   sheet: {
     flex: 1,
-    borderTopLeftRadius: 36,
-    borderTopRightRadius: 36,
-    padding: 28,
-    paddingTop: 32,
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    paddingBottom: 32,
   },
   sheetTitle: {
-    fontSize: 24,
-    fontWeight: '800',
+    fontSize: 22,
+    fontWeight: '600',
     marginBottom: 24,
-    letterSpacing: -0.4,
   },
 
   // Inputs
   inputWrap: {
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderRadius: Radii.lg,
     marginBottom: 12,
   },
   input: {
     paddingHorizontal: 16,
-    paddingVertical: 15,
-    fontSize: 16,
+    paddingVertical: 16,
+    fontSize: 17,
   },
   errorBadge: {
     borderRadius: Radii.md,
@@ -398,7 +379,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   errorText: {
-    fontSize: 14,
+    fontSize: 15,
     textAlign: 'center',
   },
 
@@ -410,14 +391,14 @@ const styles = StyleSheet.create({
   },
   forgotText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   registerWrap: {
     alignItems: 'center',
     paddingVertical: 12,
   },
   registerText: {
-    fontSize: 14,
+    fontSize: 15,
   },
 
   // Primary button
@@ -427,15 +408,13 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   primaryGradient: {
-    paddingVertical: 17,
+    paddingVertical: 16,
     alignItems: 'center',
     borderRadius: Radii.lg,
   },
   primaryText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.2,
+    fontSize: 17,
+    fontWeight: '600',
   },
   btnDisabled: { opacity: 0.6 },
 
@@ -451,28 +430,28 @@ const styles = StyleSheet.create({
 
   // Google
   googleBtn: {
-    borderWidth: 1.5,
-    paddingVertical: 15,
+    borderWidth: 1,
+    paddingVertical: 16,
     borderRadius: Radii.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
+    gap: 8,
   },
   googleIcon: {
-    fontSize: 18,
-    fontWeight: '900',
+    fontSize: 17,
+    fontWeight: '600',
     color: '#4285F4',
   },
   googleText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 
   // Apple
   appleBtn: {
     width: '100%',
-    height: 50,
+    height: 48,
     marginTop: 12,
   },
 
@@ -482,7 +461,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: Radii.xl,
+    borderRadius: Radii.lg,
     padding: 16,
     borderWidth: 1,
   },
@@ -492,10 +471,8 @@ const styles = StyleSheet.create({
     gap: 12,
     flex: 1,
   },
-  guestIcon: { fontSize: 22 },
-  guestTitle: { fontSize: 15, fontWeight: '700' },
-  guestSub: { fontSize: 12, marginTop: 2 },
-  guestArrow: { fontSize: 24, fontWeight: '300' },
+  guestTitle: { fontSize: 15, fontWeight: '500' },
+  guestSub: { fontSize: 13, marginTop: 4 },
   supportLink: { alignItems: 'center', paddingVertical: 16, marginTop: 4 },
-  supportText: { fontSize: 14, textAlign: 'center' },
+  supportText: { fontSize: 15, textAlign: 'center' },
 });

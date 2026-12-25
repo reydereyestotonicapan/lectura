@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, Linking } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { KidsStackParamList } from '../navigation/types';
 import { useTheme, Radii, Spacing, createShadows } from '../theme';
+import Icon from '../components/ui/Icon';
 import { getKidsReading, getKidsReadingDownloadUrl } from '../api/kidsReadings';
 import { KidsReading } from '../types/api';
 import LoadingState from '../components/LoadingState';
@@ -14,7 +14,7 @@ type Props = NativeStackScreenProps<KidsStackParamList, 'KidsReadingDetail'>;
 
 export default function KidsReadingDetailScreen({ route }: Props) {
   const { id } = route.params;
-  const { colors, gradients, isDark } = useTheme();
+  const { colors, isDark } = useTheme();
   const shadows = createShadows(isDark);
 
   const [reading, setReading] = useState<KidsReading | null>(null);
@@ -73,28 +73,23 @@ export default function KidsReadingDetailScreen({ route }: Props) {
     >
       {/* Header with week label */}
       <AnimatedFade delay={0}>
-        <LinearGradient
-          colors={gradients.hero}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.hero}
-        >
-          <Text style={styles.heroWeek}>{reading.week_label}</Text>
+        <View style={[styles.hero, { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border }]}>
+          <Text style={[styles.heroWeek, { color: colors.textPrimary }]}>{reading.week_label}</Text>
           {reading.is_current && (
             <View style={styles.currentBadge}>
-              <Text style={styles.currentBadgeText}>Semana actual</Text>
+              <Text style={[styles.currentBadgeText, { color: colors.primary }]}>Semana actual</Text>
             </View>
           )}
-        </LinearGradient>
+        </View>
       </AnimatedFade>
 
       {/* Title and passage */}
       <AnimatedFade delay={80} style={styles.mainContent}>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, shadows.sm]}>
           <Text style={[styles.title, { color: colors.textPrimary }]}>{reading.title}</Text>
-          <View style={[styles.passageWrap, { backgroundColor: colors.goldFaint }]}>
-            <Text style={[styles.passageLabel, { color: colors.goldDark }]}>📖 Pasaje</Text>
-            <Text style={[styles.passage, { color: colors.gold }]}>{reading.passage}</Text>
+          <View style={[styles.passageWrap, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <Text style={[styles.passageLabel, { color: colors.textMuted }]}>Pasaje</Text>
+            <Text style={[styles.passage, { color: colors.primary }]}>{reading.passage}</Text>
           </View>
 
           {reading.description && (
@@ -112,22 +107,17 @@ export default function KidsReadingDetailScreen({ route }: Props) {
       {reading.has_pdf && (
         <AnimatedFade delay={160} style={styles.downloadWrap}>
           <TouchableOpacity
-            style={[styles.downloadBtn, shadows.gold]}
+            style={[styles.downloadBtn]}
             onPress={handleDownloadPdf}
             disabled={isDownloading}
             activeOpacity={0.88}
           >
-            <LinearGradient
-              colors={isDownloading ? [colors.textDisabled, colors.borderMed] : gradients.gold}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.downloadGradient}
-            >
-              <Text style={styles.downloadIcon}>📄</Text>
-              <Text style={styles.downloadText}>
+            <View style={[styles.downloadGradient, { backgroundColor: isDownloading ? colors.textDisabled : colors.primary }]}>
+              <Icon name="download" size={18} color={colors.textInverse} />
+              <Text style={[styles.downloadText, { color: colors.textInverse }]}>
                 {isDownloading ? 'Abriendo...' : 'Descargar PDF'}
               </Text>
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
           <Text style={[styles.downloadHint, { color: colors.textMuted }]}>
             Actividades para completar con tus hijos
@@ -155,24 +145,15 @@ const styles = StyleSheet.create({
   },
   heroWeek: {
     fontSize: 22,
-    fontWeight: '800',
-    color: '#FFFCF0',
-    letterSpacing: -0.3,
+    fontWeight: '600',
   },
   currentBadge: {
-    marginTop: 8,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: Radii.full,
+    marginTop: 4,
     alignSelf: 'flex-start',
   },
   currentBadgeText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#FFFCF0',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontWeight: '500',
   },
 
   // Main content card
@@ -186,9 +167,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    fontSize: 22,
+    fontWeight: '600',
     marginBottom: 16,
   },
   passageWrap: {
@@ -198,14 +178,12 @@ const styles = StyleSheet.create({
   },
   passageLabel: {
     fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontWeight: '500',
     marginBottom: 4,
   },
   passage: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '600',
   },
   descriptionWrap: {
     paddingTop: 16,
@@ -214,13 +192,11 @@ const styles = StyleSheet.create({
   },
   descriptionLabel: {
     fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontWeight: '500',
     marginBottom: 8,
   },
   description: {
-    fontSize: 16,
+    fontSize: 17,
     lineHeight: 24,
   },
 
@@ -236,21 +212,16 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   downloadGradient: {
-    paddingVertical: 18,
+    paddingVertical: 16,
     paddingHorizontal: 24,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-  },
-  downloadIcon: {
-    fontSize: 20,
+    gap: 8,
   },
   downloadText: {
-    color: '#fff',
     fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: -0.2,
+    fontWeight: '600',
   },
   downloadHint: {
     fontSize: 13,

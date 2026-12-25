@@ -1,32 +1,33 @@
 import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppTabsParamList } from './types';
 import TodayStack from './TodayStack';
 import AccountStack from './AccountStack';
 import KidsStack from './KidsStack';
-import { useTheme, createShadows } from '../theme';
+import { useTheme } from '../theme';
+import Icon, { IconName } from '../components/ui/Icon';
 
 const Tab = createBottomTabNavigator<AppTabsParamList>();
 
 interface TabIconProps {
-  emoji: string;
+  name: IconName;
   focused: boolean;
   colors: ReturnType<typeof useTheme>['colors'];
 }
 
-function TabIcon({ emoji, focused, colors }: TabIconProps) {
+function TabIcon({ name, focused, colors }: TabIconProps) {
   return (
-    <View style={[tabStyles.item, focused && { backgroundColor: colors.goldFaint }]}>
-      <Text style={[tabStyles.emoji, { opacity: focused ? 1 : 0.5 }]}>{emoji}</Text>
+    <View style={tabStyles.item}>
+      <Icon name={name} size={22} color={focused ? colors.primary : colors.textMuted} />
+      <View style={[tabStyles.mark, { backgroundColor: focused ? colors.gold : 'transparent' }]} />
     </View>
   );
 }
 
 export default function AppTabs() {
-  const { colors, isDark } = useTheme();
-  const shadows = createShadows(isDark);
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
@@ -39,10 +40,9 @@ export default function AppTabs() {
           backgroundColor: colors.surface,
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          height: Platform.OS === 'android' ? 64 + insets.bottom : 64,
+          height: Platform.OS === 'android' ? 56 + insets.bottom : 56,
           paddingBottom: Platform.OS === 'android' ? insets.bottom : 0,
           paddingTop: 0,
-          ...shadows.md,
         },
         tabBarItemStyle: {
           paddingVertical: 8,
@@ -54,21 +54,24 @@ export default function AppTabs() {
         name="TodayTab"
         component={TodayStack}
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="📖" focused={focused} colors={colors} />,
+          tabBarAccessibilityLabel: 'Hoy',
+          tabBarIcon: ({ focused }) => <TabIcon name="book-open" focused={focused} colors={colors} />,
         }}
       />
       <Tab.Screen
         name="KidsTab"
         component={KidsStack}
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="👶" focused={focused} colors={colors} />,
+          tabBarAccessibilityLabel: 'Niños',
+          tabBarIcon: ({ focused }) => <TabIcon name="smile" focused={focused} colors={colors} />,
         }}
       />
       <Tab.Screen
         name="Account"
         component={AccountStack}
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="👤" focused={focused} colors={colors} />,
+          tabBarAccessibilityLabel: 'Cuenta',
+          tabBarIcon: ({ focused }) => <TabIcon name="user" focused={focused} colors={colors} />,
         }}
       />
     </Tab.Navigator>
@@ -80,10 +83,13 @@ const tabStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     width: 56,
-    height: 48,
-    borderRadius: 16,
+    height: 40,
+    gap: 4,
   },
-  emoji: {
-    fontSize: 26,
+  // Selected tab: a short gilt rule under the icon.
+  mark: {
+    width: 16,
+    height: 2,
+    borderRadius: 1,
   },
 });

@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { KidsStackParamList } from '../navigation/types';
-import { useTheme, Radii, Spacing, createShadows, ThemeColors } from '../theme';
+import { useTheme, Radii, Spacing, ThemeColors } from '../theme';
+import Icon from '../components/ui/Icon';
 import { KidsReading } from '../types/api';
 import { getKidsReadings, getCurrentKidsReading } from '../api/kidsReadings';
 import LoadingState from '../components/LoadingState';
@@ -18,23 +18,23 @@ interface ReadingCardProps {
   reading: KidsReading;
   index: number;
   colors: ThemeColors;
-  shadows: ReturnType<typeof createShadows>;
   onPress: () => void;
 }
 
-function ReadingCard({ reading, index, colors, shadows, onPress }: ReadingCardProps) {
+function ReadingCard({ reading, index, colors, onPress }: ReadingCardProps) {
   return (
     <AnimatedFade delay={Math.min(index * 40, 240)}>
       <TouchableOpacity
-        style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, shadows.sm]}
+        style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
         onPress={onPress}
         activeOpacity={0.8}
       >
         <View style={styles.cardHeader}>
-          <Text style={[styles.weekLabel, { color: colors.gold }]}>{reading.week_label}</Text>
+          <Text style={[styles.weekLabel, { color: colors.textMuted }]}>{reading.week_label}</Text>
           {reading.has_pdf && (
-            <View style={[styles.pdfBadge, { backgroundColor: colors.primaryLight, borderColor: colors.borderMed }]}>
-              <Text style={[styles.pdfBadgeText, { color: colors.primary }]}>📄 PDF</Text>
+            <View style={styles.pdfBadge}>
+              <Icon name="file-text" size={14} color={colors.textMuted} />
+              <Text style={[styles.pdfBadgeText, { color: colors.textMuted }]}>PDF</Text>
             </View>
           )}
         </View>
@@ -52,48 +52,39 @@ function ReadingCard({ reading, index, colors, shadows, onPress }: ReadingCardPr
 interface CurrentReadingCardProps {
   reading: KidsReading;
   colors: ThemeColors;
-  shadows: ReturnType<typeof createShadows>;
-  gradients: { hero: [string, string] };
   onPress: () => void;
 }
 
-function CurrentReadingCard({ reading, colors, shadows, gradients, onPress }: CurrentReadingCardProps) {
+function CurrentReadingCard({ reading, colors, onPress }: CurrentReadingCardProps) {
   return (
     <AnimatedFade delay={0}>
       <TouchableOpacity onPress={onPress} activeOpacity={0.9}>
-        <LinearGradient
-          colors={gradients.hero}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.currentCard, shadows.md]}
-        >
-          <View style={styles.currentBadge}>
-            <Text style={styles.currentBadgeText}>📖 Esta semana</Text>
-          </View>
-          <Text style={styles.currentWeekLabel}>{reading.week_label}</Text>
-          <Text style={styles.currentTitle} numberOfLines={2}>
+        <View style={[styles.currentCard, { backgroundColor: colors.surface, borderColor: colors.goldLight }]}>
+          <Text style={[styles.currentWeekLabel, { color: colors.primary }]}>Esta semana · {reading.week_label}</Text>
+          <Text style={[styles.currentTitle, { color: colors.textPrimary }]} numberOfLines={2}>
             {reading.title}
           </Text>
-          <Text style={styles.currentPassage} numberOfLines={1}>
+          <Text style={[styles.currentPassage, { color: colors.textSecondary }]} numberOfLines={1}>
             {reading.passage}
           </Text>
           {reading.has_pdf && (
             <View style={styles.currentPdfIndicator}>
-              <Text style={styles.currentPdfText}>📄 Actividades disponibles</Text>
+              <Icon name="file-text" size={16} color={colors.textMuted} />
+              <Text style={[styles.currentPdfText, { color: colors.textMuted }]}>Actividades disponibles</Text>
             </View>
           )}
           <View style={styles.currentCta}>
-            <Text style={styles.currentCtaText}>Ver lectura →</Text>
+            <Text style={[styles.currentCtaText, { color: colors.primary }]}>Ver lectura</Text>
+            <Icon name="arrow-right" size={16} color={colors.primary} />
           </View>
-        </LinearGradient>
+        </View>
       </TouchableOpacity>
     </AnimatedFade>
   );
 }
 
 export default function KidsReadingsScreen({ navigation }: Props) {
-  const { colors, gradients, isDark } = useTheme();
-  const shadows = createShadows(isDark);
+  const { colors } = useTheme();
 
   const [currentReading, setCurrentReading] = useState<KidsReading | null>(null);
   const [readings, setReadings] = useState<KidsReading[]>([]);
@@ -158,9 +149,9 @@ export default function KidsReadingsScreen({ navigation }: Props) {
   if (!currentReading && readings.length === 0) {
     return (
       <EmptyState
-        icon="👶"
+        icon="smile"
         message="Sin lecturas disponibles"
-        detail="Pronto habrá nuevas lecturas para niños."
+        detail="Pronto habrá nuevas lecturas para niños"
       />
     );
   }
@@ -182,8 +173,6 @@ export default function KidsReadingsScreen({ navigation }: Props) {
               <CurrentReadingCard
                 reading={currentReading}
                 colors={colors}
-                shadows={shadows}
-                gradients={gradients}
                 onPress={() => handleReadingPress(currentReading.id)}
               />
             </View>
@@ -218,7 +207,6 @@ export default function KidsReadingsScreen({ navigation }: Props) {
           reading={item}
           index={index}
           colors={colors}
-          shadows={shadows}
           onPress={() => handleReadingPress(item.id)}
         />
       )}
@@ -243,62 +231,43 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.lg,
   },
   currentCard: {
-    borderRadius: Radii.xl,
+    borderRadius: Radii.lg,
+    borderWidth: 1,
     padding: 20,
-    paddingTop: 16,
-  },
-  currentBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: Radii.full,
-    marginBottom: 12,
-  },
-  currentBadgeText: {
-    color: '#FFFCF0',
-    fontSize: 12,
-    fontWeight: '600',
   },
   currentWeekLabel: {
-    color: 'rgba(255,252,240,0.7)',
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: 6,
+    fontSize: 13,
+    fontWeight: '500',
+    marginBottom: 8,
   },
   currentTitle: {
-    color: '#FFFCF0',
     fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    fontWeight: '600',
     lineHeight: 28,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   currentPassage: {
-    color: 'rgba(255,252,240,0.8)',
     fontSize: 15,
-    fontWeight: '500',
     marginBottom: 12,
   },
   currentPdfIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 8,
     marginBottom: 16,
   },
   currentPdfText: {
-    color: 'rgba(255,252,240,0.9)',
     fontSize: 13,
-    fontWeight: '600',
   },
   currentCta: {
     alignSelf: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   currentCtaText: {
-    color: '#FFFCF0',
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '500',
   },
 
   // Section header
@@ -311,8 +280,8 @@ const styles = StyleSheet.create({
   // Reading card
   card: {
     marginHorizontal: Spacing.base,
-    marginBottom: 12,
-    borderRadius: Radii.xl,
+    marginBottom: 8,
+    borderRadius: Radii.lg,
     padding: 16,
     borderWidth: 1,
   },
@@ -323,29 +292,24 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   weekLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    fontSize: 13,
   },
   pdfBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: Radii.full,
-    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   pdfBadgeText: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 13,
   },
   cardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '600',
     lineHeight: 22,
     marginBottom: 4,
   },
   cardPassage: {
-    fontSize: 14,
+    fontSize: 15,
   },
 
   // Empty state for past readings
@@ -355,7 +319,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyPastText: {
-    fontSize: 14,
+    fontSize: 15,
     textAlign: 'center',
   },
 });

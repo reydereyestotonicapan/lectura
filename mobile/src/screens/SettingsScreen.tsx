@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator, Switch, Platform } from 'react-native';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useTheme, Radii, Spacing, createShadows, ThemeMode } from '../theme';
+import Icon, { IconName } from '../components/ui/Icon';
 import { useUserSettings } from '../hooks/useUserSettings';
 import { BibleSource } from '../types/chapter';
 import LoadingState from '../components/LoadingState';
@@ -12,7 +13,7 @@ interface BibleSourceOption {
   value: BibleSource;
   label: string;
   description: string;
-  icon: string;
+  icon: IconName;
 }
 
 const BIBLE_SOURCES: BibleSourceOption[] = [
@@ -20,26 +21,26 @@ const BIBLE_SOURCES: BibleSourceOption[] = [
     value: 'youversion',
     label: 'YouVersion',
     description: 'Abre los capítulos en la app YouVersion',
-    icon: '📱',
+    icon: 'smartphone',
   },
   {
     value: 'biblegateway',
     label: 'BibleGateway',
     description: 'Abre los capítulos en el navegador web',
-    icon: '🌐',
+    icon: 'globe',
   },
 ];
 
 interface ThemeOption {
   value: ThemeMode;
   label: string;
-  icon: string;
+  icon: IconName;
 }
 
 const THEME_OPTIONS: ThemeOption[] = [
-  { value: 'light', label: 'Claro', icon: '☀️' },
-  { value: 'dark', label: 'Oscuro', icon: '🌙' },
-  { value: 'system', label: 'Sistema', icon: '⚙️' },
+  { value: 'light', label: 'Claro', icon: 'sun' },
+  { value: 'dark', label: 'Oscuro', icon: 'moon' },
+  { value: 'system', label: 'Sistema', icon: 'monitor' },
 ];
 
 export default function SettingsScreen() {
@@ -125,7 +126,7 @@ export default function SettingsScreen() {
               activeOpacity={0.8}
               disabled={isDeleting}
             >
-              <Text style={styles.themeIcon}>{opt.icon}</Text>
+              <Icon name={opt.icon} color={selected ? colors.primary : colors.textSecondary} style={styles.themeIcon} />
               <Text style={[styles.themeLabel, selected && styles.themeLabelSelected]}>
                 {opt.label}
               </Text>
@@ -217,7 +218,7 @@ export default function SettingsScreen() {
               disabled={isDeleting}
             >
               <View style={[styles.optionIcon, selected && styles.optionIconSelected]}>
-                <Text style={styles.optionEmoji}>{opt.icon}</Text>
+                <Icon name={opt.icon} color={selected ? colors.primary : colors.textSecondary} />
               </View>
               <View style={styles.optionBody}>
                 <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>
@@ -234,7 +235,10 @@ export default function SettingsScreen() {
       </View>
 
       <View style={styles.tipsCard}>
-        <Text style={styles.tipsTitle}>💡 Sugerencia</Text>
+        <View style={styles.tipsTitleRow}>
+          <Icon name="info" size={16} color={colors.textSecondary} />
+          <Text style={styles.tipsTitle}>Sugerencia</Text>
+        </View>
         <Text style={styles.tipsText}>
           Si tienes la app de YouVersion instalada, te recomendamos usarla para una mejor experiencia de lectura.
         </Text>
@@ -279,7 +283,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
     // Theme selector
     themeRow: {
       flexDirection: 'row',
-      gap: 10,
+      gap: 8,
       marginBottom: 32,
     },
     themeOption: {
@@ -288,7 +292,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
       paddingVertical: 16,
       paddingHorizontal: 12,
       backgroundColor: colors.surface,
-      borderRadius: Radii.xl,
+      borderRadius: Radii.lg,
       borderWidth: 1.5,
       borderColor: colors.border,
       ...shadows.xs,
@@ -299,12 +303,11 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
       ...shadows.sm,
     },
     themeIcon: {
-      fontSize: 24,
       marginBottom: 8,
     },
     themeLabel: {
-      fontSize: 14,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '500',
       color: colors.textSecondary,
     },
     themeLabelSelected: {
@@ -320,19 +323,19 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
       borderWidth: 1,
       borderColor: colors.errorBorder,
     },
-    errorText: { color: colors.error, fontSize: 14 },
+    errorText: { color: colors.error, fontSize: 15 },
 
     // Bible source options
-    optionsWrap: { gap: 10, marginBottom: 24 },
+    optionsWrap: { gap: 8, marginBottom: 24 },
     option: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.surface,
-      borderRadius: Radii.xl,
+      borderRadius: Radii.lg,
       padding: 16,
       borderWidth: 1.5,
       borderColor: colors.border,
-      gap: 14,
+      gap: 12,
       ...shadows.xs,
     },
     optionSelected: {
@@ -341,21 +344,20 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
       ...shadows.sm,
     },
     optionIcon: {
-      width: 46,
-      height: 46,
-      borderRadius: 14,
+      width: 40,
+      height: 40,
+      borderRadius: Radii.md,
       backgroundColor: colors.background,
       justifyContent: 'center',
       alignItems: 'center',
     },
-    optionIconSelected: { backgroundColor: colors.goldLight },
-    optionEmoji: { fontSize: 22 },
+    optionIconSelected: { backgroundColor: colors.goldFaint },
     optionBody: { flex: 1 },
     optionLabel: {
-      fontSize: 16,
-      fontWeight: '700',
+      fontSize: 17,
+      fontWeight: '600',
       color: colors.textPrimary,
-      marginBottom: 3,
+      marginBottom: 4,
     },
     optionLabelSelected: { color: colors.primary },
     optionDesc: {
@@ -364,9 +366,9 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
       lineHeight: 18,
     },
     radio: {
-      width: 22,
-      height: 22,
-      borderRadius: 11,
+      width: 24,
+      height: 24,
+      borderRadius: 12,
       borderWidth: 2,
       borderColor: colors.borderMed,
       justifyContent: 'center',
@@ -374,25 +376,30 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
     },
     radioSelected: { borderColor: colors.gold },
     radioDot: {
-      width: 11,
-      height: 11,
+      width: 12,
+      height: 12,
       borderRadius: 6,
       backgroundColor: colors.gold,
     },
 
     // Tips
     tipsCard: {
-      backgroundColor: colors.goldFaint,
-      borderRadius: Radii.xl,
+      backgroundColor: colors.surface,
+      borderRadius: Radii.lg,
       padding: 16,
       borderWidth: 1,
-      borderColor: colors.goldLight,
+      borderColor: colors.border,
+    },
+    tipsTitleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginBottom: 4,
     },
     tipsTitle: {
       fontSize: 13,
-      fontWeight: '700',
-      color: colors.primary,
-      marginBottom: 6,
+      fontWeight: '500',
+      color: colors.textSecondary,
     },
     tipsText: {
       fontSize: 13,
@@ -403,7 +410,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
     // Notifications section
     notifCard: {
       backgroundColor: colors.surface,
-      borderRadius: Radii.xl,
+      borderRadius: Radii.lg,
       borderWidth: 1.5,
       borderColor: colors.border,
       marginBottom: 32,
@@ -414,21 +421,21 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
       flexDirection: 'row',
       alignItems: 'center',
       padding: 16,
-      gap: 14,
+      gap: 12,
     },
     notifTimeRow: {
       flexDirection: 'row',
       alignItems: 'center',
       padding: 16,
       paddingTop: 0,
-      gap: 14,
+      gap: 12,
     },
     notifRowBody: { flex: 1 },
     notifRowLabel: {
       fontSize: 15,
-      fontWeight: '600',
+      fontWeight: '500',
       color: colors.textPrimary,
-      marginBottom: 3,
+      marginBottom: 4,
     },
     notifRowDesc: {
       fontSize: 13,
@@ -439,13 +446,13 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
       backgroundColor: colors.goldFaint,
       borderRadius: Radii.md,
       paddingVertical: 8,
-      paddingHorizontal: 14,
+      paddingHorizontal: 16,
       borderWidth: 1,
       borderColor: colors.goldLight,
     },
     timeButtonText: {
       fontSize: 15,
-      fontWeight: '700',
+      fontWeight: '600',
       color: colors.primary,
     },
     timePickerDone: {
@@ -455,7 +462,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
     },
     timePickerDoneText: {
       fontSize: 15,
-      fontWeight: '700',
+      fontWeight: '600',
       color: colors.primary,
     },
 
@@ -463,7 +470,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
     dangerSection: { marginBottom: 20, marginTop: 32 },
     dangerCard: {
       backgroundColor: colors.errorBg,
-      borderRadius: Radii.xl,
+      borderRadius: Radii.lg,
       padding: 16,
       borderWidth: 1,
       borderColor: colors.errorBorder,
@@ -477,7 +484,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
     dangerButton: {
       backgroundColor: colors.error,
       borderRadius: Radii.lg,
-      paddingVertical: 14,
+      paddingVertical: 16,
       alignItems: 'center',
       justifyContent: 'center',
       minHeight: 48,
@@ -486,6 +493,6 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
     dangerButtonText: {
       color: colors.textInverse,
       fontSize: 15,
-      fontWeight: '700',
+      fontWeight: '600',
     },
   });

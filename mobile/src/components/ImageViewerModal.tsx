@@ -1,6 +1,7 @@
 import React from 'react';
 import { Image, Modal, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Icon from './ui/Icon';
 
 interface Props {
   visible: boolean;
@@ -49,7 +50,7 @@ export default function ImageViewerModal({ visible, uri, accessibilityLabel, onC
           accessibilityLabel="Cerrar imagen"
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
-          <Text style={styles.closeText}>✕</Text>
+          <Icon name="x" size={20} color="#FFFFFF" />
         </Pressable>
       </View>
     </Modal>
@@ -84,7 +85,7 @@ const styles = StyleSheet.create({
   },
   closeText: {
     color: '#fff',
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '600',
   },
 });

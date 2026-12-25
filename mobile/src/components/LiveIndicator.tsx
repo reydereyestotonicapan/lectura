@@ -145,6 +145,6 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: LIVE_LABEL_FONT_SIZE,
-    fontWeight: '800',
+    fontWeight: '600',
   },
 });

@@ -1,6 +1,8 @@
+import type { IconName } from '../components/ui/Icon';
+
 export type OnboardingSlide = {
   key: string;
-  emoji: string;
+  icon: IconName;
   title: string;
   body: string;
 };
@@ -9,28 +11,28 @@ export type OnboardingSlide = {
 export const ONBOARDING_SLIDES: OnboardingSlide[] = [
   {
     key: 'reading',
-    emoji: '📖',
+    icon: 'book-open',
     title: 'Tu lectura diaria',
     body:
       'Cada día tienes capítulos asignados. Toca "Leer todos" para abrirlos en tu Biblia, o "Reproducir" si prefieres escucharlos. Marca cada capítulo al terminar.',
   },
   {
     key: 'quiz',
-    emoji: '✅',
+    icon: 'check-circle',
     title: 'Responde y crece',
     body:
       'Contesta las preguntas del día para afianzar lo que leíste. Sigue tu progreso del mes y recibe tu reconocimiento mensual.',
   },
   {
     key: 'community',
-    emoji: '🙏',
+    icon: 'video',
     title: 'Oración virtual y actividades',
     body:
-      'Únete a la oración virtual en sus horarios y entérate de las próximas actividades de la iglesia desde la campana 🔔.',
+      'Únete a la oración virtual en sus horarios y entérate de las próximas actividades de la iglesia desde la campana de avisos.',
   },
   {
     key: 'help',
-    emoji: '💬',
+    icon: 'message-circle',
     title: 'Estamos para ayudarte',
     body:
       'Encuentra lecturas para los niños en su pestaña y escríbenos por WhatsApp desde Cuenta si tienes alguna duda.',

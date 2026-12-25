@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme, Radii, Spacing } from '../theme';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { TodayStackParamList } from '../navigation/types';
@@ -11,16 +10,16 @@ type Props = NativeStackScreenProps<TodayStackParamList, 'Results'>;
 
 function ScoreLabel({ score, total }: { score: number; total: number }) {
   const pct = total > 0 ? score / total : 0;
-  if (pct === 1) return { emoji: '🏆', msg: '¡Perfecto! Excelente trabajo.' };
-  if (pct >= 0.7) return { emoji: '⭐', msg: '¡Muy bien! Sigue así.' };
-  if (pct >= 0.4) return { emoji: '📖', msg: 'Buen intento. La práctica hace al maestro.' };
-  return { emoji: '💪', msg: 'Ánimo. Cada día aprendes más.' };
+  if (pct === 1) return { msg: 'Todas correctas' };
+  if (pct >= 0.7) return { msg: 'Muy bien, sigue así' };
+  if (pct >= 0.4) return { msg: 'Buen intento, la práctica hace al maestro' };
+  return { msg: 'Ánimo, cada día aprendes más' };
 }
 
 export default function ResultsScreen({ route, navigation }: Props) {
-  const { colors, gradients } = useTheme();
+  const { colors } = useTheme();
   const { score, total, results, questions } = route.params;
-  const { emoji, msg } = ScoreLabel({ score, total });
+  const { msg } = ScoreLabel({ score, total });
   const pct = total > 0 ? score / total : 0;
 
   return (
@@ -33,25 +32,19 @@ export default function ResultsScreen({ route, navigation }: Props) {
         ListHeaderComponent={
           <AnimatedFade>
             {/* Score hero */}
-            <LinearGradient
-              colors={pct >= 0.7 ? gradients.gold : gradients.goldDeep}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.hero}
-            >
-              <Text style={styles.heroEmoji}>{emoji}</Text>
-              <Text style={styles.heroScore}>
+            <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[styles.heroScore, { color: colors.textPrimary }]}>
                 {score}
-                <Text style={styles.heroTotal}> / {total}</Text>
+                <Text style={[styles.heroTotal, { color: colors.textMuted }]}> / {total}</Text>
               </Text>
-              <Text style={styles.heroLabel}>correctas</Text>
-              <Text style={styles.heroMsg}>{msg}</Text>
+              <Text style={[styles.heroLabel, { color: colors.textMuted }]}>correctas</Text>
+              <Text style={[styles.heroMsg, { color: colors.textSecondary }]}>{msg}</Text>
 
               {/* Score bar */}
-              <View style={styles.scoreBar}>
-                <View style={[styles.scoreBarFill, { width: `${pct * 100}%` }]} />
+              <View style={[styles.scoreBar, { backgroundColor: colors.border }]}>
+                <View style={[styles.scoreBarFill, { width: `${pct * 100}%`, backgroundColor: colors.gold }]} />
               </View>
-            </LinearGradient>
+            </View>
 
             <Text style={[styles.detailHeader, { color: colors.textMuted }]}>Detalle de respuestas</Text>
           </AnimatedFade>
@@ -88,58 +81,47 @@ const styles = StyleSheet.create({
   // Hero
   hero: {
     paddingTop: 40,
-    paddingBottom: 36,
+    paddingBottom: 32,
     paddingHorizontal: Spacing.xl,
     alignItems: 'center',
+    borderBottomWidth: 1,
   },
-  heroEmoji: { fontSize: 44, marginBottom: 12 },
   heroScore: {
     fontSize: 64,
-    fontWeight: '900',
-    color: '#fff',
-    letterSpacing: -2,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   heroTotal: {
     fontSize: 36,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
+    fontWeight: '500',
   },
   heroLabel: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.8)',
+    fontSize: 15,
     fontWeight: '500',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
     marginBottom: 12,
   },
   heroMsg: {
-    fontSize: 16,
-    color: 'rgba(255,255,255,0.9)',
+    fontSize: 17,
     textAlign: 'center',
-    fontStyle: 'italic',
     marginBottom: 20,
     lineHeight: 24,
   },
   scoreBar: {
     width: '60%',
-    height: 6,
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    borderRadius: 3,
+    height: 4,
+    borderRadius: 2,
     overflow: 'hidden',
   },
   scoreBarFill: {
     height: '100%',
-    backgroundColor: 'rgba(255,255,255,0.85)',
-    borderRadius: 3,
+    borderRadius: 2,
   },
 
   detailHeader: {
     fontSize: 13,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    fontWeight: '600',
     marginTop: 24,
-    marginBottom: 14,
+    marginBottom: 12,
     marginHorizontal: Spacing.base,
   },
 
@@ -152,7 +134,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   homeBtnText: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    fontWeight: '500',
   },
 });

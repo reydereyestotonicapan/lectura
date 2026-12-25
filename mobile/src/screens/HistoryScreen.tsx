@@ -5,6 +5,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { HistoryStackParamList } from '../navigation/HistoryStack';
 import { getResultDays, ResultDay } from '../api/readings';
 import { useTheme, Radii, Spacing, createShadows } from '../theme';
+import Icon from '../components/ui/Icon';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import AnimatedFade from '../components/ui/AnimatedFade';
@@ -28,11 +29,11 @@ function ResultDayCard({ day, index, onPress }: { day: ResultDay; index: number;
         <View style={[styles.stripe, { backgroundColor: stripe }]} />
 
         <View style={styles.cardBody}>
-          <Text style={[styles.dayMonth, { color: colors.gold }]}>{day.day_month}</Text>
+          <Text style={[styles.dayMonth, { color: colors.textMuted }]}>{day.day_month}</Text>
           <Text style={[styles.chapters, { color: colors.textPrimary }]} numberOfLines={1}>{day.chapters}</Text>
           <View style={styles.summaryRow}>
             <Text style={[styles.summary, { color: colors.textMuted }]}>
-              ✓ {day.correct_count}/{day.answered_count}
+              {day.correct_count} de {day.answered_count} correctas
             </Text>
             {day.pending_count > 0 ? (
               <Text style={[styles.summary, { color: colors.warning }]}>
@@ -42,7 +43,7 @@ function ResultDayCard({ day, index, onPress }: { day: ResultDay; index: number;
           </View>
         </View>
 
-        <Text style={[styles.arrow, { color: colors.textDisabled }]}>›</Text>
+        <Icon name="chevron-right" size={16} color={colors.textMuted} style={styles.arrow} />
       </TouchableOpacity>
     </AnimatedFade>
   );
@@ -103,9 +104,9 @@ export default function HistoryScreen({ navigation }: Props) {
   if (days.length === 0) {
     return (
       <EmptyState
-        icon="📋"
+        icon="clipboard"
         message="Sin resultados aún"
-        detail="Completa las preguntas diarias para ver tus resultados aquí."
+        detail="Completa las preguntas diarias para ver tus resultados aquí"
       />
     );
   }
@@ -141,17 +142,15 @@ const styles = StyleSheet.create({
   footer: { marginVertical: 16 },
   listHeader: {
     fontSize: 13,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.7,
-    marginBottom: 14,
+    fontWeight: '600',
+    marginBottom: 12,
   },
 
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: Radii.xl,
-    marginBottom: 10,
+    marginBottom: 8,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -164,30 +163,25 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   dayMonth: {
-    fontSize: 10,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: 3,
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   chapters: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 5,
-    letterSpacing: -0.2,
+    fontSize: 17,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   summaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
   },
   summary: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   arrow: {
-    fontSize: 22,
-    paddingRight: 14,
-    fontWeight: '300',
+    paddingRight: 16,
   },
 });

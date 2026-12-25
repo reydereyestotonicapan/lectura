@@ -18,6 +18,7 @@ import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import ImageViewerModal from '../components/ImageViewerModal';
 import { useAuth } from '../auth/AuthContext';
+import Icon, { IconName } from '../components/ui/Icon';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'ActivityDetail'>;
 
@@ -116,7 +117,7 @@ export default function ActivityDetailScreen({ route }: Props) {
           >
             <Image source={{ uri: activity.image_url }} style={styles.image} resizeMode="cover" />
             <View style={styles.expandBadge} pointerEvents="none">
-              <Text style={styles.expandText}>⤢</Text>
+              <Icon name="maximize-2" size={16} color="#FFFFFF" />
             </View>
           </Pressable>
         )}
@@ -130,10 +131,11 @@ export default function ActivityDetailScreen({ route }: Props) {
             </Text>
           )}
 
-          <DetailRow label="📍 Lugar" value={activity.place} />
-          <DetailRow label="📅 Fecha" value={formatActivityDate(activity.scheduled_at)} />
+          <DetailRow icon="map-pin" label="Lugar" value={activity.place} />
+          <DetailRow icon="calendar" label="Fecha" value={formatActivityDate(activity.scheduled_at)} />
           <DetailRow
-            label="🕒 Hora"
+            icon="clock"
+            label="Hora"
             value={formatActivityTimeRange(activity.scheduled_at, activity.ends_at)}
           />
 
@@ -168,12 +170,15 @@ export default function ActivityDetailScreen({ route }: Props) {
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   const { colors } = useTheme();
 
   return (
     <View style={styles.row}>
-      <Text style={[styles.rowLabel, { color: colors.textMuted }]}>{label}</Text>
+      <View style={styles.rowLabelWrap}>
+        <Icon name={icon} size={16} color={colors.textMuted} />
+        <Text style={[styles.rowLabel, { color: colors.textMuted }]}>{label}</Text>
+      </View>
       <Text style={[styles.rowValue, { color: colors.textSecondary }]}>{value}</Text>
     </View>
   );
@@ -208,8 +213,8 @@ const styles = StyleSheet.create({
   },
   expandBadge: {
     position: 'absolute',
-    right: 10,
-    bottom: 10,
+    right: 12,
+    bottom: 12,
     width: 32,
     height: 32,
     borderRadius: 16,
@@ -217,33 +222,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  expandText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-  },
   body: { padding: Spacing.lg },
   title: {
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    fontSize: 22,
+    fontWeight: '600',
     marginBottom: 8,
   },
   ministry: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     marginBottom: 16,
   },
   row: { marginTop: 12 },
+  rowLabelWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   rowLabel: {
     fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontWeight: '500',
     marginBottom: 4,
   },
   rowValue: {
-    fontSize: 16,
+    fontSize: 17,
     lineHeight: 24,
   },
   calendarButton: {
@@ -255,6 +257,6 @@ const styles = StyleSheet.create({
   },
   calendarButtonText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });

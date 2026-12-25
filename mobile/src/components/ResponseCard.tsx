@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme, Radii, createShadows, ThemeColors } from '../theme';
+import Icon from './ui/Icon';
 import { UserResponse } from '../types/api';
 import AnimatedFade from './ui/AnimatedFade';
 
@@ -29,7 +30,7 @@ export default function ResponseCard({ response, index = 0, showDayHeader = true
         <View style={styles.cardTop}>
           {showDayHeader ? (
             <View style={styles.dayInfo}>
-              <Text style={[styles.dayMonth, { color: colors.gold }]}>{response.day_month}</Text>
+              <Text style={[styles.dayMonth, { color: colors.textMuted }]}>{response.day_month}</Text>
               <Text style={[styles.chapters, { color: colors.textMuted }]} numberOfLines={1}>{response.chapters}</Text>
             </View>
           ) : (
@@ -63,7 +64,7 @@ export default function ResponseCard({ response, index = 0, showDayHeader = true
           {response.correct_answer && response.status !== 'Correcta' && (
             <View style={styles.answerRow}>
               <Text style={[styles.answerLabel, { color: colors.textMuted }]}>Correcta</Text>
-              <Text style={[styles.answerValue, { color: colors.success, fontWeight: '600' }]}>
+              <Text style={[styles.answerValue, { color: colors.success, fontWeight: '500' }]}>
                 {response.correct_answer}
               </Text>
             </View>
@@ -73,7 +74,7 @@ export default function ResponseCard({ response, index = 0, showDayHeader = true
         {/* Team comment */}
         {response.team_comment ? (
           <View style={[styles.teamComment, { backgroundColor: colors.primaryLight, borderColor: colors.borderMed }]}>
-            <Text style={[styles.teamCommentLabel, { color: colors.primary }]}>💬 Comentario del equipo</Text>
+            <Text style={[styles.teamCommentLabel, { color: colors.primary }]}>Comentario del equipo</Text>
             <Text style={[styles.teamCommentText, { color: colors.textSecondary }]}>{response.team_comment}</Text>
           </View>
         ) : null}
@@ -95,32 +96,30 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: 12,
   },
-  dayInfo: { flex: 1, marginRight: 10 },
+  dayInfo: { flex: 1, marginRight: 8 },
   dayMonth: {
-    fontSize: 10,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    fontSize: 12,
+    fontWeight: '600',
   },
   chapters: {
     fontSize: 13,
-    marginTop: 3,
+    marginTop: 4,
   },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
     borderRadius: Radii.full,
     borderWidth: 1,
     gap: 4,
   },
-  badgeIcon: { fontSize: 11, fontWeight: '800' },
-  badgeText: { fontSize: 12, fontWeight: '700' },
+  badgeIcon: { fontSize: 12, fontWeight: '600' },
+  badgeText: { fontSize: 12, fontWeight: '600' },
 
   question: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     lineHeight: 22,
     marginBottom: 12,
   },
@@ -129,12 +128,12 @@ const styles = StyleSheet.create({
     borderRadius: Radii.md,
     padding: 12,
     borderWidth: 1,
-    gap: 6,
+    gap: 4,
   },
   answerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   answerLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     width: 90,
     paddingTop: 1,
   },
@@ -147,15 +146,13 @@ const styles = StyleSheet.create({
   teamComment: {
     borderRadius: Radii.md,
     padding: 12,
-    marginTop: 10,
+    marginTop: 8,
     borderWidth: 1,
   },
   teamCommentLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: 5,
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   teamCommentText: {
     fontSize: 13,

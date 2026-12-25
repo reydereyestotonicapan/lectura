@@ -4,7 +4,7 @@ export const PRAYER_OPEN_ERROR_MESSAGE = 'No se pudo abrir la oración virtual';
 
 export const VIRTUAL_PRAYER_LABEL = 'Oración virtual';
 export const PRAYER_LIVE_ACCESSIBILITY_LABEL = 'Oración virtual, en vivo ahora';
-export const LIVE_LABEL = 'EN VIVO';
+export const LIVE_LABEL = 'En vivo';
 
 export const PRAYER_POLL_INTERVAL_SECONDS = 60;
 export const PRAYER_POLL_INTERVAL_MS = PRAYER_POLL_INTERVAL_SECONDS * MILLISECONDS_PER_SECOND;

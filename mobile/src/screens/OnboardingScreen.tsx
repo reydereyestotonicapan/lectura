@@ -10,9 +10,9 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, Radii, Spacing } from '../theme';
+import Icon from '../components/ui/Icon';
 import {
   ONBOARDING_DONE_LABEL,
   ONBOARDING_NEXT_LABEL,
@@ -31,7 +31,7 @@ const DOT_SIZE = 8;
 const ACTIVE_DOT_WIDTH = 24;
 
 export default function OnboardingScreen({ onFinish }: Props) {
-  const { colors, gradients, isDark } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
@@ -81,7 +81,7 @@ export default function OnboardingScreen({ onFinish }: Props) {
         renderItem={({ item }) => (
           <View style={[styles.slide, { width }]}>
             <View style={[styles.emojiCircle, { backgroundColor: colors.goldFaint, borderColor: colors.goldLight }]}>
-              <Text style={styles.emoji}>{item.emoji}</Text>
+              <Icon name={item.icon} size={48} color={colors.primary} />
             </View>
             <Text style={[styles.title, { color: colors.textPrimary }]}>{item.title}</Text>
             <Text style={[styles.body, { color: colors.textSecondary }]}>{item.body}</Text>
@@ -105,9 +105,9 @@ export default function OnboardingScreen({ onFinish }: Props) {
         </View>
 
         <TouchableOpacity onPress={handleNext} activeOpacity={0.88} accessibilityRole="button">
-          <LinearGradient colors={gradients.gold} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.nextBtn}>
-            <Text style={styles.nextText}>{isLast ? ONBOARDING_DONE_LABEL : ONBOARDING_NEXT_LABEL}</Text>
-          </LinearGradient>
+          <View style={[styles.nextBtn, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.nextText, { color: colors.textInverse }]}>{isLast ? ONBOARDING_DONE_LABEL : ONBOARDING_NEXT_LABEL}</Text>
+          </View>
         </TouchableOpacity>
       </View>
     </View>
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
   },
   skipBtn: { paddingVertical: Spacing.xs },
-  skipText: { fontSize: 16, fontWeight: '600' },
+  skipText: { fontSize: 17, fontWeight: '500' },
   slide: {
     flex: 1,
     alignItems: 'center',
@@ -140,12 +140,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: Spacing['2xl'],
   },
-  emoji: { fontSize: 72 },
   title: {
-    fontSize: 26,
-    fontWeight: '800',
+    fontSize: 28,
+    fontWeight: '600',
     textAlign: 'center',
-    letterSpacing: -0.3,
     marginBottom: Spacing.base,
   },
   body: {
@@ -173,5 +171,5 @@ const styles = StyleSheet.create({
     borderRadius: Radii.lg,
     alignItems: 'center',
   },
-  nextText: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
+  nextText: { fontSize: 17, fontWeight: '600' },
 });

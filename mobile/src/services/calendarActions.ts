@@ -16,9 +16,8 @@ export class CalendarActionError extends Error {
 export async function openGoogleCalendar(event: CalendarEvent): Promise<void> {
   const url = buildGoogleCalendarUrl(event);
   try {
-    if (!(await Linking.canOpenURL(url))) {
-      throw new CalendarActionError();
-    }
+    // No canOpenURL check: Android 11+ answers false when the Google Calendar
+    // app is the verified handler. openURL rejects if nothing can open it.
     await Linking.openURL(url);
   } catch {
     throw new CalendarActionError();

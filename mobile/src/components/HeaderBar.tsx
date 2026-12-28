@@ -30,10 +30,13 @@ async function openVirtualPrayer(): Promise<void> {
       return;
     }
 
-    if (!meetUrl || !(await Linking.canOpenURL(meetUrl))) {
+    if (!meetUrl) {
       Alert.alert(VIRTUAL_PRAYER_LABEL, PRAYER_OPEN_ERROR_MESSAGE);
       return;
     }
+    // No canOpenURL check: on Android 11+ it returns false for links that a
+    // verified app (Google Meet) handles, because that app is not visible to
+    // us, even though openURL opens it fine. openURL rejects if nothing can.
     await Linking.openURL(meetUrl);
   } catch {
     Alert.alert(VIRTUAL_PRAYER_LABEL, PRAYER_OPEN_ERROR_MESSAGE);

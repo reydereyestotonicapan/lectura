@@ -85,11 +85,8 @@ export default function ActivityDetailScreen({ route }: Props) {
 
   const handleLinkPress = async (linkUrl: string): Promise<void> => {
     try {
-      const canOpenLink = await Linking.canOpenURL(linkUrl);
-      if (!canOpenLink) {
-        Alert.alert(LINK_ERROR_MESSAGE);
-        return;
-      }
+      // No canOpenURL check: Android 11+ answers false for links a verified
+      // app handles (Meet, YouTube...). openURL rejects if nothing can open it.
       await Linking.openURL(linkUrl);
     } catch {
       Alert.alert(LINK_ERROR_MESSAGE);

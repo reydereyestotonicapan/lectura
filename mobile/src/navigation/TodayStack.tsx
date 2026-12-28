@@ -13,6 +13,10 @@ import { useTheme } from '../theme';
 
 const Stack = createStackNavigator<TodayStackParamList>();
 
+// These screens open from a day whose title is a long date, so iOS would
+// fall back to its own "Back", in the phone's language. Spell it out.
+const BACK_TITLE = 'Atrás';
+
 export default function TodayStack() {
   const { colors } = useTheme();
 
@@ -31,9 +35,9 @@ export default function TodayStack() {
       <Stack.Screen name="ActivityList" component={ActivityListScreen} options={{ title: 'Actividades' }} />
       <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} options={{ title: 'Actividad' }} />
       <Stack.Screen name="ReadingDetail" component={ReadingDetailScreen} options={{ title: 'Lectura' }} />
-      <Stack.Screen name="Quiz" component={QuizScreen} options={{ title: 'Preguntas' }} />
-      <Stack.Screen name="Results" component={ResultsScreen} options={{ title: 'Resultados' }} />
-      <Stack.Screen name="DayResults" component={DayResultsScreen} options={{ title: 'Resultados' }} />
+      <Stack.Screen name="Quiz" component={QuizScreen} options={{ title: 'Preguntas', headerBackTitle: BACK_TITLE }} />
+      <Stack.Screen name="Results" component={ResultsScreen} options={{ title: 'Resultados', headerBackTitle: BACK_TITLE }} />
+      <Stack.Screen name="DayResults" component={DayResultsScreen} options={{ title: 'Resultados', headerBackTitle: BACK_TITLE }} />
     </Stack.Navigator>
   );
 }

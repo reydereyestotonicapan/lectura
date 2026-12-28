@@ -52,9 +52,13 @@ export default function AppTabs() {
           backgroundColor: colors.surface,
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          height: Platform.OS === 'android' ? TAB_BAR_HEIGHT + insets.bottom : undefined,
-          paddingBottom: Platform.OS === 'android' ? insets.bottom : undefined,
           paddingTop: 0,
+          // Android-only keys. On iOS they must be left out, not set to
+          // undefined: an explicit `height: undefined` overrides the height the
+          // navigator computes and the bar collapses to its 1px border.
+          ...(Platform.OS === 'android'
+            ? { height: TAB_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom }
+            : null),
         },
         tabBarItemStyle: {
           paddingVertical: 6,

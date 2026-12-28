@@ -88,6 +88,47 @@ it('defaults by-date to today when no date is given', function () {
         ->assertJsonPath('data.id', $today->id);
 });
 
+it('counts answered questions for a bearer token on the public by-date route', function () {
+    // The app sends a Sanctum token to this public route; the user must be read
+    // from the sanctum guard or the day looks unanswered.
+    $day = Day::factory()->create(['date_assigned' => '2026-07-27']);
+    $question = Question::factory()->create(['day_id' => $day->id]);
+    $answer = Answer::factory()->correct()->create(['question_id' => $question->id]);
+    Response::create([
+        'user_id' => $this->user->id,
+        'day_id' => $day->id,
+        'question_id' => $question->id,
+        'answer_id' => $answer->id,
+        'status' => StatusResponse::EXPECTED,
+    ]);
+    $token = $this->user->createToken('test')->plainTextToken;
+
+    $this->withToken($token)
+        ->getJson('/api/readings/by-date/2026-07-27')
+        ->assertStatus(200)
+        ->assertJsonPath('data.questions_count', 1)
+        ->assertJsonPath('data.answered_count', 1);
+});
+
+it('counts answered questions for a bearer token on the public today route', function () {
+    $day = Day::factory()->create(['date_assigned' => today()->toDateString()]);
+    $question = Question::factory()->create(['day_id' => $day->id]);
+    $answer = Answer::factory()->correct()->create(['question_id' => $question->id]);
+    Response::create([
+        'user_id' => $this->user->id,
+        'day_id' => $day->id,
+        'question_id' => $question->id,
+        'answer_id' => $answer->id,
+        'status' => StatusResponse::EXPECTED,
+    ]);
+    $token = $this->user->createToken('test')->plainTextToken;
+
+    $this->withToken($token)
+        ->getJson('/api/readings/today')
+        ->assertStatus(200)
+        ->assertJsonPath('data.answered_count', 1);
+});
+
 it('returns 404 for a date with no reading', function () {
     $this->actingAs($this->user, 'sanctum')
         ->getJson('/api/readings/by-date/2030-01-01')

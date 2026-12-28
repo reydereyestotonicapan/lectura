@@ -21,7 +21,7 @@ class ReadingController extends Controller
         $day = Day::whereDate('date_assigned', today())
             ->with(['questions.answers' => fn ($q) => $q->select(['id', 'description', 'question_id'])])
             ->withCount('questions')
-            ->withCount($this->answeredCountScope($request->user()?->id))
+            ->withCount($this->answeredCountScope($request->user('sanctum')?->id))
             ->first();
 
         if (! $day) {
@@ -44,7 +44,7 @@ class ReadingController extends Controller
         $day = Day::whereDate('date_assigned', $date)
             ->with(['questions.answers' => fn ($q) => $q->select(['id', 'description', 'question_id'])])
             ->withCount('questions')
-            ->withCount($this->answeredCountScope($request->user()?->id))
+            ->withCount($this->answeredCountScope($request->user('sanctum')?->id))
             ->first();
 
         if (! $day) {

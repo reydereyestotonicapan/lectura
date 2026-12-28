@@ -32,7 +32,7 @@ export default function TodayStack() {
       <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} options={{ title: 'Actividad' }} />
       <Stack.Screen name="ReadingDetail" component={ReadingDetailScreen} options={{ title: 'Lectura' }} />
       <Stack.Screen name="Quiz" component={QuizScreen} options={{ title: 'Preguntas' }} />
-      <Stack.Screen name="Results" component={ResultsScreen} options={{ title: 'Resultados', headerLeft: () => null }} />
+      <Stack.Screen name="Results" component={ResultsScreen} options={{ title: 'Resultados' }} />
       <Stack.Screen name="DayResults" component={DayResultsScreen} options={{ title: 'Resultados' }} />
     </Stack.Navigator>
   );

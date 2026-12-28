@@ -28,7 +28,7 @@ export const ONBOARDING_SLIDES: OnboardingSlide[] = [
     icon: 'video',
     title: 'Oración virtual y actividades',
     body:
-      'Únete a la oración virtual en sus horarios y entérate de las próximas actividades de la iglesia desde la campana de avisos.',
+      'Únete a la oración virtual en sus horarios desde el ícono de video, y entérate de las próximas actividades de la iglesia desde el ícono de calendario.',
   },
   {
     key: 'help',

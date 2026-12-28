@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Constants from 'expo-constants';
 import client from '../api/client';
@@ -50,6 +50,19 @@ export default function ProfileScreen({ navigation }: Props) {
     }).finally(() => setIsLoading(false));
   }, []);
 
+  // One tap used to sign out at once; getting back in needs the password or
+  // the Google/Apple account, so ask first.
+  const confirmSignOut = () => {
+    Alert.alert(
+      '¿Cerrar sesión?',
+      'Para volver a entrar necesitarás tu correo y contraseña, o tu cuenta de Google o Apple.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Cerrar sesión', style: 'destructive', onPress: signOut },
+      ]
+    );
+  };
+
   if (isLoading) return <LoadingState />;
 
   const dynamicStyles = createDynamicStyles(colors);
@@ -82,7 +95,7 @@ export default function ProfileScreen({ navigation }: Props) {
           <MenuItem
             icon="log-out"
             label="Cerrar sesión"
-            onPress={signOut}
+            onPress={confirmSignOut}
             destructive
             colors={colors}
           />

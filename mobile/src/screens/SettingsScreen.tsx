@@ -159,13 +159,12 @@ export default function SettingsScreen() {
           <View style={styles.notifTimeRow}>
             <View style={styles.notifRowBody}>
               <Text style={styles.notifRowLabel}>Hora de notificación</Text>
-              <Text style={styles.notifRowDesc}>
-                {settings.notification_time} — toca para cambiar
-              </Text>
             </View>
             <TouchableOpacity
               style={styles.timeButton}
               onPress={() => setShowTimePicker(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Cambiar hora de notificación, ahora ${settings.notification_time}`}
               activeOpacity={0.8}
               disabled={isDeleting}
             >
@@ -217,7 +216,7 @@ export default function SettingsScreen() {
               activeOpacity={0.8}
               disabled={isDeleting}
             >
-              <View style={[styles.optionIcon, selected && styles.optionIconSelected]}>
+              <View style={styles.optionIcon}>
                 <Icon name={opt.icon} color={selected ? colors.primary : colors.textSecondary} />
               </View>
               <View style={styles.optionBody}>
@@ -343,15 +342,11 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], shadows: Re
       backgroundColor: colors.goldFaint,
       ...shadows.sm,
     },
+    // Bare icon, no tinted tile: the card's own selected state carries meaning.
     optionIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: Radii.md,
-      backgroundColor: colors.background,
-      justifyContent: 'center',
+      width: 24,
       alignItems: 'center',
     },
-    optionIconSelected: { backgroundColor: colors.goldFaint },
     optionBody: { flex: 1 },
     optionLabel: {
       fontSize: 17,

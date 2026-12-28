@@ -117,6 +117,7 @@ export default function ReadingDetailScreen({ route, navigation }: Props) {
         chapters={chapters}
         isLoadingChapters={isLoadingChapters}
         chapterError={chapterError}
+        onRetryChapters={refreshProgress}
         monthlyProgress={monthlyProgress}
         onToggle={handleToggle}
         onRead={handleRead}

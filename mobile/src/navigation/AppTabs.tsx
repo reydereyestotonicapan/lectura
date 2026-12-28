@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppTabsParamList } from './types';
@@ -18,13 +18,11 @@ interface TabIconProps {
 }
 
 function TabIcon({ name, focused, colors }: TabIconProps) {
-  return (
-    <View style={tabStyles.item}>
-      <Icon name={name} size={22} color={focused ? colors.primary : colors.textMuted} />
-      <View style={[tabStyles.mark, { backgroundColor: focused ? colors.gold : 'transparent' }]} />
-    </View>
-  );
+  return <Icon name={name} size={22} color={focused ? colors.primary : colors.textMuted} />;
 }
+
+// Height of the tab bar above the system inset: icon + label.
+const TAB_BAR_HEIGHT = 60;
 
 export default function AppTabs() {
   const { colors } = useTheme();
@@ -34,18 +32,22 @@ export default function AppTabs() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarShowLabel: false,
+        // Labels stay visible: an icon alone (a smile for Niños) is a guess for
+        // first-time users, and both platforms show tab names.
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          height: Platform.OS === 'android' ? 56 + insets.bottom : 56,
-          paddingBottom: Platform.OS === 'android' ? insets.bottom : 0,
+          height: Platform.OS === 'android' ? TAB_BAR_HEIGHT + insets.bottom : undefined,
+          paddingBottom: Platform.OS === 'android' ? insets.bottom : undefined,
           paddingTop: 0,
         },
         tabBarItemStyle: {
-          paddingVertical: 8,
+          paddingVertical: 6,
         },
       }}
       safeAreaInsets={Platform.OS === 'android' ? { bottom: 0 } : undefined}
@@ -54,6 +56,7 @@ export default function AppTabs() {
         name="TodayTab"
         component={TodayStack}
         options={{
+          tabBarLabel: 'Hoy',
           tabBarAccessibilityLabel: 'Hoy',
           tabBarIcon: ({ focused }) => <TabIcon name="book-open" focused={focused} colors={colors} />,
         }}
@@ -62,6 +65,7 @@ export default function AppTabs() {
         name="KidsTab"
         component={KidsStack}
         options={{
+          tabBarLabel: 'Niños',
           tabBarAccessibilityLabel: 'Niños',
           tabBarIcon: ({ focused }) => <TabIcon name="smile" focused={focused} colors={colors} />,
         }}
@@ -70,6 +74,7 @@ export default function AppTabs() {
         name="Account"
         component={AccountStack}
         options={{
+          tabBarLabel: 'Cuenta',
           tabBarAccessibilityLabel: 'Cuenta',
           tabBarIcon: ({ focused }) => <TabIcon name="user" focused={focused} colors={colors} />,
         }}
@@ -77,19 +82,3 @@ export default function AppTabs() {
     </Tab.Navigator>
   );
 }
-
-const tabStyles = StyleSheet.create({
-  item: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 56,
-    height: 40,
-    gap: 4,
-  },
-  // Selected tab: a short gilt rule under the icon.
-  mark: {
-    width: 16,
-    height: 2,
-    borderRadius: 1,
-  },
-});

@@ -220,6 +220,7 @@ export default function TodayScreen({ navigation }: Props) {
         chapters={chapters}
         isLoadingChapters={isLoadingChapters}
         chapterError={chapterError}
+        onRetryChapters={refreshProgress}
         monthlyProgress={monthlyProgress}
         isToday={isViewingToday}
         nav={{

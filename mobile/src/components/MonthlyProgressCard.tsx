@@ -38,7 +38,7 @@ export default function MonthlyProgressCard({ progress }: Props) {
       accessible
       accessibilityLabel={`Días respondidos en ${monthLabel(progress.month)}: ${answered} de ${total}`}
     >
-      <Text style={[styles.title, { color: colors.textMuted }]}>Días respondidos · {monthLabel(progress.month)}</Text>
+      <Text style={[styles.title, { color: colors.textMuted }]}>Días respondidos en {monthLabel(progress.month).toLowerCase()}</Text>
       <View style={styles.figureRow}>
         <Text style={[styles.figure, { color: colors.textPrimary }]}>{answered}</Text>
         <Text style={[styles.of, { color: colors.textMuted }]}>de {total} días</Text>

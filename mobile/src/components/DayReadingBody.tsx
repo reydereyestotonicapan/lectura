@@ -51,6 +51,8 @@ interface Props {
   onOpenQuiz: () => void;
   /** Navigate to the day's detailed results (responses list). */
   onViewResults?: () => void;
+  /** Reload the chapter list after it failed to load. */
+  onRetryChapters?: () => void;
 }
 
 /**
@@ -72,6 +74,7 @@ export default function DayReadingBody({
   onChapterWatched,
   onOpenQuiz,
   onViewResults,
+  onRetryChapters,
 }: Props) {
   const { colors } = useTheme();
 
@@ -161,13 +164,6 @@ export default function DayReadingBody({
       <AnimatedFade delay={160} style={styles.chaptersWrap}>
         <SectionHeader
           title={isToday ? 'Capítulos de hoy' : 'Capítulos'}
-          subtitle={
-            chapterError
-              ? 'Error al cargar'
-              : isLoadingChapters
-              ? 'Cargando...'
-              : `${totalChapters} ${totalChapters === 1 ? 'capítulo' : 'capítulos'}`
-          }
           style={styles.sectionHeader}
         />
 
@@ -199,7 +195,19 @@ export default function DayReadingBody({
         {isLoadingChapters ? (
           <Text style={[styles.loadingText, { color: colors.textMuted }]}>Cargando capítulos...</Text>
         ) : chapterError ? (
-          <Text style={[styles.errorText, { color: colors.error }]}>{chapterError}</Text>
+          <View style={styles.errorWrap}>
+            <Text style={[styles.errorText, { color: colors.error }]}>{chapterError}</Text>
+            {onRetryChapters ? (
+              <TouchableOpacity
+                style={[styles.retryBtn, { borderColor: colors.primary }]}
+                onPress={onRetryChapters}
+                accessibilityRole="button"
+              >
+                <Icon name="refresh-cw" size={16} color={colors.primary} />
+                <Text style={[styles.retryText, { color: colors.primary }]}>Reintentar</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
         ) : (
           chapters.map((chapter) => (
             <ChapterListItem
@@ -345,10 +353,27 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 16,
   },
+  errorWrap: {
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 16,
+  },
   errorText: {
     fontSize: 15,
     textAlign: 'center',
-    marginBottom: 16,
+  },
+  retryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 20,
+    borderRadius: Radii.full,
+    borderWidth: 1,
+  },
+  retryText: {
+    fontSize: 15,
+    fontWeight: '600',
   },
 
   // CTA

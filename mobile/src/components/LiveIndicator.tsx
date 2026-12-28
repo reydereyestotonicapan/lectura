@@ -1,18 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 import { useTheme } from '../theme';
 import {
-  LIVE_BADGE_BORDER_WIDTH,
-  LIVE_BADGE_BOTTOM_OFFSET,
-  LIVE_BADGE_GAP,
-  LIVE_BADGE_HORIZONTAL_PADDING,
-  LIVE_BADGE_VERTICAL_PADDING,
+  LIVE_DOT_BORDER_WIDTH,
+  LIVE_DOT_OFFSET,
   LIVE_DOT_SIZE,
   LIVE_DOT_TEST_ID,
   LIVE_INDICATOR_TEST_ID,
-  LIVE_LABEL,
-  LIVE_LABEL_FONT_SIZE,
-  LIVE_LABEL_TEST_ID,
   LIVE_PULSE_DURATION_MS,
   LIVE_PULSE_MAX_SCALE,
   LIVE_PULSE_START_OPACITY,
@@ -91,25 +85,21 @@ export default function LiveIndicator() {
     ],
   };
 
+  // A pulsing dot on the corner of the video icon, no text: an 8 pt "En vivo"
+  // could not grow with the user's font size. The button's accessibility
+  // label still says "en vivo ahora", and the icon turns gold while live.
   return (
-    <View pointerEvents="none" style={styles.anchor}>
+    <View pointerEvents="none" testID={LIVE_INDICATOR_TEST_ID} style={styles.anchor}>
+      {!isReduceMotionEnabled && (
+        <Animated.View
+          testID={LIVE_PULSE_TEST_ID}
+          style={[styles.dot, styles.pulse, { backgroundColor: colors.error }, pulseStyle]}
+        />
+      )}
       <View
-        testID={LIVE_INDICATOR_TEST_ID}
-        style={[styles.badge, { backgroundColor: colors.background, borderColor: colors.error }]}
-      >
-        <View style={styles.dotContainer}>
-          {!isReduceMotionEnabled && (
-            <Animated.View
-              testID={LIVE_PULSE_TEST_ID}
-              style={[styles.dot, styles.pulse, { backgroundColor: colors.error }, pulseStyle]}
-            />
-          )}
-          <View testID={LIVE_DOT_TEST_ID} style={[styles.dot, { backgroundColor: colors.error }]} />
-        </View>
-        <Text testID={LIVE_LABEL_TEST_ID} allowFontScaling={false} style={[styles.label, { color: colors.error }]}>
-          {LIVE_LABEL}
-        </Text>
-      </View>
+        testID={LIVE_DOT_TEST_ID}
+        style={[styles.dot, styles.ring, { backgroundColor: colors.error, borderColor: colors.background }]}
+      />
     </View>
   );
 }
@@ -117,21 +107,8 @@ export default function LiveIndicator() {
 const styles = StyleSheet.create({
   anchor: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: LIVE_BADGE_BOTTOM_OFFSET,
-    alignItems: 'center',
-  },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: LIVE_BADGE_BORDER_WIDTH,
-    borderRadius: LIVE_DOT_SIZE * 2,
-    paddingHorizontal: LIVE_BADGE_HORIZONTAL_PADDING,
-    paddingVertical: LIVE_BADGE_VERTICAL_PADDING,
-    gap: LIVE_BADGE_GAP,
-  },
-  dotContainer: {
+    top: LIVE_DOT_OFFSET,
+    right: LIVE_DOT_OFFSET,
     width: LIVE_DOT_SIZE,
     height: LIVE_DOT_SIZE,
   },
@@ -140,11 +117,10 @@ const styles = StyleSheet.create({
     height: LIVE_DOT_SIZE,
     borderRadius: LIVE_DOT_SIZE / 2,
   },
+  ring: {
+    borderWidth: LIVE_DOT_BORDER_WIDTH,
+  },
   pulse: {
     position: 'absolute',
-  },
-  label: {
-    fontSize: LIVE_LABEL_FONT_SIZE,
-    fontWeight: '600',
   },
 });

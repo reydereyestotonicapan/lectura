@@ -86,7 +86,7 @@ export default function HeaderBar({ isGuest = false }: HeaderBarProps) {
           onPress={() => navigation.navigate('ReadingsList')}
           style={styles.button}
         >
-          <Icon name="calendar" size={20} color={colors.textSecondary} />
+          <Icon name="list" size={20} color={colors.textSecondary} />
         </TouchableOpacity>
       )}
 
@@ -106,7 +106,7 @@ export default function HeaderBar({ isGuest = false }: HeaderBarProps) {
         onPress={() => navigation.navigate('ActivityList')}
         style={styles.button}
       >
-        <Icon name="bell" size={20} color={colors.textSecondary} />
+        <Icon name="calendar" size={20} color={colors.textSecondary} />
         {shouldShowUnreadIndicator(unreadCount) && (
           <View
             testID="unread-indicator"

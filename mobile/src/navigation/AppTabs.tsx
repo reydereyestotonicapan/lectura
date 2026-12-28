@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppTabsParamList } from './types';
@@ -23,6 +23,17 @@ function TabIcon({ name, focused, colors }: TabIconProps) {
 
 // Height of the tab bar above the system inset: icon + label.
 const TAB_BAR_HEIGHT = 60;
+// Labels grow with the user's font size up to this factor; past it they would
+// overflow the fixed-height bar onto the gesture area.
+const TAB_LABEL_MAX_SCALE = 1.3;
+
+function TabLabel({ text, color }: { text: string; color: string }) {
+  return (
+    <Text style={{ color, fontSize: 12, fontWeight: '600' }} maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}>
+      {text}
+    </Text>
+  );
+}
 
 export default function AppTabs() {
   const { colors } = useTheme();
@@ -36,7 +47,6 @@ export default function AppTabs() {
         // first-time users, and both platforms show tab names.
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
           backgroundColor: colors.surface,
@@ -56,7 +66,7 @@ export default function AppTabs() {
         name="TodayTab"
         component={TodayStack}
         options={{
-          tabBarLabel: 'Hoy',
+          tabBarLabel: ({ color }) => <TabLabel text="Hoy" color={color} />,
           tabBarAccessibilityLabel: 'Hoy',
           tabBarIcon: ({ focused }) => <TabIcon name="book-open" focused={focused} colors={colors} />,
         }}
@@ -65,7 +75,7 @@ export default function AppTabs() {
         name="KidsTab"
         component={KidsStack}
         options={{
-          tabBarLabel: 'Niños',
+          tabBarLabel: ({ color }) => <TabLabel text="Niños" color={color} />,
           tabBarAccessibilityLabel: 'Niños',
           tabBarIcon: ({ focused }) => <TabIcon name="smile" focused={focused} colors={colors} />,
         }}
@@ -74,7 +84,7 @@ export default function AppTabs() {
         name="Account"
         component={AccountStack}
         options={{
-          tabBarLabel: 'Cuenta',
+          tabBarLabel: ({ color }) => <TabLabel text="Cuenta" color={color} />,
           tabBarAccessibilityLabel: 'Cuenta',
           tabBarIcon: ({ focused }) => <TabIcon name="user" focused={focused} colors={colors} />,
         }}

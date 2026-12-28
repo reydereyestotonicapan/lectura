@@ -31,7 +31,9 @@ export interface SubmitResult {
 
 export interface SubmitResponse {
   score: number;
+  /** Multiple-choice questions only; open questions wait for review. */
   total: number;
+  pending?: number;
   results: SubmitResult[];
 }
 

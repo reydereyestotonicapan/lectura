@@ -21,6 +21,9 @@ export default function ResultsScreen({ route, navigation }: Props) {
   const { score, total, results, questions } = route.params;
   const { msg } = ScoreLabel({ score, total });
   const pct = total > 0 ? score / total : 0;
+  const pending = results.filter((r) => r.is_open_question).length;
+  const pendingNote =
+    pending === 1 ? '1 respuesta pendiente de revisión' : `${pending} respuestas pendientes de revisión`;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -33,17 +36,28 @@ export default function ResultsScreen({ route, navigation }: Props) {
           <AnimatedFade>
             {/* Score hero */}
             <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[styles.heroScore, { color: colors.textPrimary }]}>
-                {score}
-                <Text style={[styles.heroTotal, { color: colors.textMuted }]}> / {total}</Text>
-              </Text>
-              <Text style={[styles.heroLabel, { color: colors.textMuted }]}>correctas</Text>
-              <Text style={[styles.heroMsg, { color: colors.textSecondary }]}>{msg}</Text>
+              {total === 0 ? (
+                <Text style={[styles.heroMsg, { color: colors.textSecondary }]}>
+                  Tus respuestas quedaron enviadas y serán revisadas.
+                </Text>
+              ) : (
+                <>
+                  <Text style={[styles.heroScore, { color: colors.textPrimary }]}>
+                    {score}
+                    <Text style={[styles.heroTotal, { color: colors.textMuted }]}> / {total}</Text>
+                  </Text>
+                  <Text style={[styles.heroLabel, { color: colors.textMuted }]}>correctas</Text>
+                  <Text style={[styles.heroMsg, { color: colors.textSecondary }]}>{msg}</Text>
 
-              {/* Score bar */}
-              <View style={[styles.scoreBar, { backgroundColor: colors.border }]}>
-                <View style={[styles.scoreBarFill, { width: `${pct * 100}%`, backgroundColor: colors.gold }]} />
-              </View>
+                  {/* Score bar */}
+                  <View style={[styles.scoreBar, { backgroundColor: colors.border }]}>
+                    <View style={[styles.scoreBarFill, { width: `${pct * 100}%`, backgroundColor: colors.gold }]} />
+                  </View>
+                  {pending > 0 ? (
+                    <Text style={[styles.pendingNote, { color: colors.textMuted }]}>{pendingNote}</Text>
+                  ) : null}
+                </>
+              )}
             </View>
 
             <Text style={[styles.detailHeader, { color: colors.textMuted }]}>Detalle de respuestas</Text>
@@ -106,6 +120,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     lineHeight: 24,
   },
+  pendingNote: { fontSize: 14, marginTop: 12, textAlign: 'center' },
   scoreBar: {
     width: '60%',
     height: 4,

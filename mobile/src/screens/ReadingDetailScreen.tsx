@@ -123,7 +123,7 @@ export default function ReadingDetailScreen({ route, navigation }: Props) {
         onRead={handleRead}
         onReadAll={handleReadAll}
         onChapterWatched={handleWatched}
-        onOpenQuiz={() => navigation.navigate('Quiz', { dayId: day.id })}
+        onOpenQuiz={() => navigation.navigate('Quiz', { dayId: day.id, date: day.date_assigned })}
         onViewResults={() => navigation.navigate('DayResults', { dayId: day.id, date: day.date_assigned })}
       />
     </ScrollView>

@@ -12,7 +12,7 @@ export type TodayStackParamList = {
   ActivityList: undefined;
   ActivityDetail: { activityId: number };
   ReadingDetail: { dayId: number };
-  Quiz: { dayId: number };
+  Quiz: { dayId: number; date?: string };
   Results: {
     dayId: number;
     score: number;

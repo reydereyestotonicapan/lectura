@@ -4,6 +4,9 @@ import { useTheme, Radii, createShadows } from '../theme';
 import Icon from './ui/Icon';
 import { Question } from '../types/api';
 
+// Same limit the API validates (answers.*.comment_user max:1000).
+const OPEN_ANSWER_MAX_LENGTH = 1000;
+
 interface Props {
   question: Question;
   questionIndex?: number;
@@ -38,6 +41,9 @@ function OptionButton({ answer, selected, onSelect }: {
         onPressIn={pressIn}
         onPressOut={pressOut}
         activeOpacity={1}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: selected }}
+        accessibilityLabel={answer.description}
       >
         <View style={[
           styles.optionDot, 
@@ -73,7 +79,7 @@ export default function QuestionCard({
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, shadows.sm]}>
       {questionIndex !== undefined && (
-        <Text style={[styles.index, { color: colors.gold }]}>Pregunta {questionIndex + 1}</Text>
+        <Text style={[styles.index, { color: colors.primary }]}>Pregunta {questionIndex + 1}</Text>
       )}
       <Text style={[styles.questionText, { color: colors.textPrimary }]}>{question.description}</Text>
 
@@ -88,11 +94,13 @@ export default function QuestionCard({
             textAlignVertical="top"
             value={commentText ?? ''}
             onChangeText={onCommentChange}
+            maxLength={OPEN_ANSWER_MAX_LENGTH}
+            accessibilityLabel={question.description}
           />
           <Text style={[styles.hint, { color: colors.textMuted }]}>Pregunta abierta · el equipo revisará tu respuesta</Text>
         </View>
       ) : (
-        <View style={styles.optionsList}>
+        <View style={styles.optionsList} accessibilityRole="radiogroup">
           {question.answers.map((answer) => (
             <OptionButton
               key={answer.id}

@@ -121,6 +121,25 @@ it('includes correct_answer_id even for skipped questions', function () {
         ->assertJsonPath('results.0.correct_answer_id', $this->correct->id);
 });
 
+it('leaves open questions out of the total and reports them as pending', function () {
+    $open = Question::factory()->create(['day_id' => $this->day->id]);
+
+    $this->actingAs($this->user, 'sanctum')
+        ->postJson("/api/readings/{$this->day->id}/answers", [
+            'answers' => [
+                ['question_id' => $this->question->id, 'answer_id' => $this->correct->id],
+                ['question_id' => $open->id, 'answer_id' => null, 'comment_user' => 'Mi reflexión'],
+            ],
+        ])
+        ->assertStatus(200)
+        ->assertJsonFragment(['score' => 1, 'total' => 1, 'pending' => 1]);
+
+    $this->assertDatabaseHas('responses', [
+        'question_id' => $open->id,
+        'status'      => StatusResponse::PENDING->value,
+    ]);
+});
+
 it('returns 401 for unauthenticated submission', function () {
     $this->postJson("/api/readings/{$this->day->id}/answers", [
         'answers' => [['question_id' => $this->question->id, 'answer_id' => $this->correct->id]],

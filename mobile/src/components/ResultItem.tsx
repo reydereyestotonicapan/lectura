@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme, Radii, createShadows } from '../theme';
 import { Question, SubmitResult } from '../types/api';
+import Icon from './ui/Icon';
 
 interface Props {
   question: Question;
@@ -20,7 +21,8 @@ export default function ResultItem({ question, result }: Props) {
       {isOpen ? (
         <View>
           <View style={[styles.pendingBadge, { backgroundColor: colors.warningBg, borderColor: colors.warningBorder }]}>
-            <Text style={[styles.pendingText, { color: colors.warning }]}>⏳  Pendiente de revisión</Text>
+            <Icon name="clock" size={14} color={colors.warning} />
+            <Text style={[styles.pendingText, { color: colors.warning }]}>Pendiente de revisión</Text>
           </View>
           <View style={[styles.commentBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <Text style={[styles.commentLabel, { color: colors.textMuted }]}>Tu respuesta</Text>
@@ -104,6 +106,9 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   pendingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 8,

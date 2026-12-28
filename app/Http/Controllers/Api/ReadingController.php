@@ -176,7 +176,6 @@ class ReadingController extends Controller
 
         $user = $request->user();
         $correct = 0;
-        $total = count($request->answers);
         $results = [];
 
         $questionIds = collect($request->answers)->pluck('question_id');
@@ -202,7 +201,8 @@ class ReadingController extends Controller
 
             if ($existing) {
                 $wasCorrect = $existing->status === StatusResponse::EXPECTED;
-                if ($wasCorrect) {
+                // Open questions are reviewed by hand and stay out of the score.
+                if ($wasCorrect && $existing->answer_id !== null) {
                     $correct++;
                 }
                 $results[] = [
@@ -271,9 +271,14 @@ class ReadingController extends Controller
             ];
         }
 
+        // Only multiple-choice questions can be scored right away; open ones
+        // wait for review, so counting them would cap the score below 100%.
+        $pending = collect($results)->where('is_open_question', true)->count();
+
         return response()->json([
             'score' => $correct,
-            'total' => $total,
+            'total' => count($results) - $pending,
+            'pending' => $pending,
             'results' => $results,
         ]);
     }

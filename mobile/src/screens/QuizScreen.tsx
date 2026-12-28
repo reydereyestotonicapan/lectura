@@ -13,6 +13,7 @@ import {
 import { useTheme, Radii, Spacing, createShadows } from '../theme';
 import Icon from '../components/ui/Icon';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { usePreventRemove } from '@react-navigation/native';
 import { TodayStackParamList } from '../navigation/types';
 import { getQuestions } from '../api/readings';
 import { submitAnswers } from '../api/answers';
@@ -24,9 +25,15 @@ import AnimatedFade from '../components/ui/AnimatedFade';
 import { useAuth } from '../auth/AuthContext';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'Quiz'>;
+type ResultsParams = TodayStackParamList['Results'];
+
+// Questions fade in one after another, but only the first few: past this the
+// last card would wait too long to appear.
+const MAX_STAGGERED_CARDS = 3;
+const STAGGER_MS = 60;
 
 export default function QuizScreen({ route, navigation }: Props) {
-  const { dayId } = route.params;
+  const { dayId, date } = route.params;
   const { colors, isDark } = useTheme();
   const shadows = createShadows(isDark);
   const { isGuest, exitGuestMode } = useAuth();
@@ -38,6 +45,9 @@ export default function QuizScreen({ route, navigation }: Props) {
   const [comments, setComments] = useState<Record<number, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  // Set once the answers are saved; the Results replace runs from an effect so
+  // the leave guard below is already off when the screen is removed.
+  const [submittedResults, setSubmittedResults] = useState<ResultsParams | null>(null);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -63,6 +73,24 @@ export default function QuizScreen({ route, navigation }: Props) {
   }).length;
 
   const canSubmit = questions.length > 0 && answeredCount === questions.length;
+  const firstMissing = questions.findIndex((q) => {
+    const isOpen = q.answers.length === 0;
+    return isOpen ? (comments[q.id]?.trim().length ?? 0) === 0 : selectedAnswers[q.id] === undefined;
+  });
+  const hasDraft =
+    Object.keys(selectedAnswers).length > 0 || Object.values(comments).some((c) => c.trim().length > 0);
+
+  // Leaving (back button, swipe, header arrow) would silently drop the answers.
+  usePreventRemove(hasDraft && submittedResults === null, ({ data }) => {
+    Alert.alert('¿Salir sin enviar?', 'Se perderán las respuestas que marcaste.', [
+      { text: 'Seguir respondiendo', style: 'cancel' },
+      { text: 'Salir', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+    ]);
+  });
+
+  useEffect(() => {
+    if (submittedResults) navigation.replace('Results', submittedResults);
+  }, [submittedResults, navigation]);
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -79,7 +107,7 @@ export default function QuizScreen({ route, navigation }: Props) {
           : { question_id: q.id, answer_id: selectedAnswers[q.id] };
       });
       const response = await submitAnswers(dayId, answers);
-      navigation.replace('Results', {
+      setSubmittedResults({
         dayId,
         score: response.score,
         total: response.total,
@@ -104,11 +132,15 @@ export default function QuizScreen({ route, navigation }: Props) {
             <Icon name="check" size={32} color={colors.success} />
           </View>
           <Text style={[styles.completedTitle, { color: colors.textPrimary }]}>Ya completaste este día</Text>
-          <Text style={[styles.completedMsg, { color: colors.textMuted }]}>
-            Ya contestaste las preguntas de este día.
-          </Text>
-          <TouchableOpacity style={[styles.backBtn, { borderColor: colors.primary }]} onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtnText, { color: colors.primary }]}>Volver</Text>
+          <TouchableOpacity
+            style={[styles.resultsBtn, { backgroundColor: colors.primary }]}
+            onPress={() => navigation.replace('DayResults', { dayId, date: date ?? '' })}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.resultsBtnText, { color: colors.textInverse }]}>Ver resultados</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.backLink} onPress={() => navigation.goBack()} accessibilityRole="button">
+            <Text style={[styles.backLinkText, { color: colors.primary }]}>Volver</Text>
           </TouchableOpacity>
         </AnimatedFade>
       </View>
@@ -125,7 +157,7 @@ export default function QuizScreen({ route, navigation }: Props) {
           <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
             <View style={[styles.progressFill, { width: `${progressPct * 100}%`, backgroundColor: colors.gold }]} />
           </View>
-          <Text style={[styles.progressLabel, { color: colors.gold }]}>
+          <Text style={[styles.progressLabel, { color: colors.primary }]}>
             {answeredCount} de {questions.length}
           </Text>
         </View>
@@ -137,7 +169,7 @@ export default function QuizScreen({ route, navigation }: Props) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           renderItem={({ item, index }) => (
-            <AnimatedFade delay={index * 60} key={item.id}>
+            <AnimatedFade delay={Math.min(index, MAX_STAGGERED_CARDS) * STAGGER_MS} key={item.id}>
               <QuestionCard
                 question={item}
                 questionIndex={index}
@@ -166,6 +198,11 @@ export default function QuizScreen({ route, navigation }: Props) {
                   </Text>
                 </View>
               </TouchableOpacity>
+              {!canSubmit && firstMissing >= 0 ? (
+                <Text style={[styles.missingHint, { color: colors.textSecondary }]}>
+                  Falta responder la pregunta {firstMissing + 1}
+                </Text>
+              ) : null}
             </View>
           }
         />
@@ -252,14 +289,16 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   completedTitle: { fontSize: 22, fontWeight: '600', marginBottom: 12, textAlign: 'center' },
-  completedMsg: { fontSize: 17, textAlign: 'center', lineHeight: 24, marginBottom: 32 },
-  backBtn: {
-    borderWidth: 1.5,
+  resultsBtn: {
+    marginTop: 20,
     paddingVertical: 16,
     paddingHorizontal: 36,
     borderRadius: Radii.lg,
   },
-  backBtnText: { fontSize: 17, fontWeight: '500' },
+  resultsBtnText: { fontSize: 17, fontWeight: '600' },
+  backLink: { marginTop: 8, paddingVertical: 12, paddingHorizontal: 24 },
+  backLinkText: { fontSize: 15, fontWeight: '500' },
+  missingHint: { fontSize: 14, textAlign: 'center', marginTop: 12 },
 
   // Modal styles
   modalOverlay: {

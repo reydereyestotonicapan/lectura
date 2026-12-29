@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Alert } from 'react-native';
 import { ChapterWithProgress, BibleSource } from '../types/chapter';
 import { openChapter, openAllChapters } from '../services/deepLink';
+import { showToast } from '../components/ui/feedback';
 
 interface UseReadingActionsParams {
   bibleSource: BibleSource;
@@ -33,7 +34,7 @@ export function useReadingActions({
         );
         if (!chapter.is_read && !isGuest) toggleChapter(chapter.id);
       } catch {
-        Alert.alert('Error', 'No se pudo abrir el capítulo. Intenta de nuevo.');
+        showToast('No se pudo abrir el capítulo. Inténtalo de nuevo.', { icon: 'alert-circle' });
       }
     },
     [bibleSource, toggleChapter, isGuest]
@@ -56,7 +57,7 @@ export function useReadingActions({
           chapters.filter((c) => !c.is_read).forEach((c) => toggleChapter(c.id));
         }
       } catch {
-        Alert.alert('Error', 'No se pudieron abrir los capítulos. Intenta de nuevo.');
+        showToast('No se pudieron abrir los capítulos. Inténtalo de nuevo.', { icon: 'alert-circle' });
       }
     },
     [toggleChapter, isGuest]

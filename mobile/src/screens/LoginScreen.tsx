@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   TextInput,
   ScrollView,
   KeyboardAvoidingView,
@@ -25,6 +24,9 @@ import { emailLogin, firebaseLogin } from '../api/auth';
 import { firebaseAuth } from '../firebase';
 import { AuthStackParamList } from '../navigation/types';
 import { openSupportChat, SUPPORT_LABEL } from '../services/support';
+import { showToast } from '../components/ui/feedback';
+
+const APPLE_ERROR_MESSAGE = 'No se pudo iniciar sesión con Apple. Inténtalo de nuevo.';
 
 type Props = StackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -115,7 +117,7 @@ export default function LoginScreen({ navigation }: Props) {
 
   const handleGoogleSignIn = async () => {
     if (!GoogleSignin) {
-      Alert.alert('No disponible', 'Google Sign-In requiere un build de desarrollo.');
+      showToast('Google Sign-In requiere un build de desarrollo.', { icon: 'alert-circle' });
       return;
     }
     setIsLoading(true);
@@ -131,7 +133,7 @@ export default function LoginScreen({ navigation }: Props) {
       await signIn(token, user);
     } catch (err: any) {
       if (err.code !== statusCodes.SIGN_IN_CANCELLED) {
-        Alert.alert('Error', 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.');
+        showToast('No se pudo iniciar sesión con Google. Inténtalo de nuevo.', { icon: 'alert-circle' });
       }
     } finally {
       setIsLoading(false);
@@ -152,7 +154,7 @@ export default function LoginScreen({ navigation }: Props) {
       });
 
       if (!appleCredential.identityToken) {
-        Alert.alert('Error', 'No se pudo iniciar sesión con Apple. Inténtalo de nuevo.');
+        showToast(APPLE_ERROR_MESSAGE, { icon: 'alert-circle' });
         return;
       }
 
@@ -169,7 +171,7 @@ export default function LoginScreen({ navigation }: Props) {
       if (err.code === 'ERR_REQUEST_CANCELED') {
         return;
       }
-      Alert.alert('Error', 'No se pudo iniciar sesión con Apple. Inténtalo de nuevo.');
+      showToast(APPLE_ERROR_MESSAGE, { icon: 'alert-circle' });
     } finally {
       setIsLoading(false);
     }

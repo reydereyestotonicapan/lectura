@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, Image, ScrollView, StyleSheet, Pressable, Platform, Alert, Linking } from 'react-native';
+import { View, Text, Image, ScrollView, StyleSheet, Pressable, Platform, Linking } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { TodayStackParamList } from '../navigation/types';
 import { useTheme, Radii, Spacing, createShadows } from '../theme';
@@ -19,6 +19,7 @@ import ErrorState from '../components/ErrorState';
 import ImageViewerModal from '../components/ImageViewerModal';
 import { useAuth } from '../auth/AuthContext';
 import Icon, { IconName } from '../components/ui/Icon';
+import { showToast } from '../components/ui/feedback';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'ActivityDetail'>;
 
@@ -77,14 +78,14 @@ export default function ActivityDetailScreen({ route }: Props) {
   const handleCalendarPress = async (action: (event: CalendarEvent) => Promise<void>): Promise<void> => {
     const calendarEvent = activity ? buildCalendarEvent(activity) : null;
     if (calendarEvent === null) {
-      Alert.alert(CALENDAR_ERROR_MESSAGE);
+      showToast(CALENDAR_ERROR_MESSAGE, { icon: 'alert-circle' });
       return;
     }
 
     try {
       await action(calendarEvent);
     } catch {
-      Alert.alert(CALENDAR_ERROR_MESSAGE);
+      showToast(CALENDAR_ERROR_MESSAGE, { icon: 'alert-circle' });
     }
   };
 
@@ -94,7 +95,7 @@ export default function ActivityDetailScreen({ route }: Props) {
       // app handles (Meet, YouTube...). openURL rejects if nothing can open it.
       await Linking.openURL(linkUrl);
     } catch {
-      Alert.alert(LINK_ERROR_MESSAGE);
+      showToast(LINK_ERROR_MESSAGE, { icon: 'alert-circle' });
     }
   };
 

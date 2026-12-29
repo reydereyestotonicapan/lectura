@@ -8,6 +8,7 @@ import { BibleSource } from '../types/chapter';
 import LoadingState from '../components/LoadingState';
 import SectionHeader from '../components/ui/SectionHeader';
 import { useAuth } from '../auth/AuthContext';
+import { showToast } from '../components/ui/feedback';
 
 interface BibleSourceOption {
   value: BibleSource;
@@ -86,10 +87,7 @@ export default function SettingsScreen() {
       await deleteAccount();
       // AuthContext.signOut() navigates automatically to login
     } catch {
-      Alert.alert(
-        'Error',
-        'No fue posible eliminar la cuenta. Por favor, inténtalo de nuevo.',
-      );
+      showToast('No fue posible eliminar la cuenta. Inténtalo de nuevo.', { icon: 'alert-circle' });
     } finally {
       setIsDeleting(false);
     }

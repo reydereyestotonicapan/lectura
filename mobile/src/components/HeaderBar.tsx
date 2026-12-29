@@ -1,5 +1,5 @@
 import React, { useCallback, useRef } from 'react';
-import { Alert, Linking, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Linking, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TodayStackParamList } from '../navigation/types';
@@ -15,6 +15,7 @@ import {
 import { useVirtualPrayerStatus } from '../hooks/useVirtualPrayerStatus';
 import LiveIndicator from './LiveIndicator';
 import Icon from './ui/Icon';
+import { showSheet, showToast } from './ui/feedback';
 
 const READINGS_LABEL = 'Lecturas';
 const ACTIVITIES_LABEL = 'Actividades';
@@ -24,14 +25,13 @@ async function openVirtualPrayer(): Promise<void> {
   try {
     const { is_open: isOpen, meet_url: meetUrl, message } = await getVirtualPrayerStatus();
     if (!isOpen) {
-      // Title + body: Android cuts an alert title at two lines, so the
-      // schedule message goes in the body where it wraps in full.
-      Alert.alert(VIRTUAL_PRAYER_LABEL, message);
+      // The schedule and invitation can be long: a sheet shows them in full.
+      showSheet({ title: VIRTUAL_PRAYER_LABEL, message, icon: 'video' });
       return;
     }
 
     if (!meetUrl) {
-      Alert.alert(VIRTUAL_PRAYER_LABEL, PRAYER_OPEN_ERROR_MESSAGE);
+      showToast(PRAYER_OPEN_ERROR_MESSAGE, { icon: 'alert-circle' });
       return;
     }
     // No canOpenURL check: on Android 11+ it returns false for links that a
@@ -39,7 +39,7 @@ async function openVirtualPrayer(): Promise<void> {
     // us, even though openURL opens it fine. openURL rejects if nothing can.
     await Linking.openURL(meetUrl);
   } catch {
-    Alert.alert(VIRTUAL_PRAYER_LABEL, PRAYER_OPEN_ERROR_MESSAGE);
+    showToast(PRAYER_OPEN_ERROR_MESSAGE, { icon: 'alert-circle' });
   }
 }
 

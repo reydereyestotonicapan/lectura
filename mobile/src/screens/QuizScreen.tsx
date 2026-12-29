@@ -23,6 +23,7 @@ import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import AnimatedFade from '../components/ui/AnimatedFade';
 import { useAuth } from '../auth/AuthContext';
+import { showToast } from '../components/ui/feedback';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'Quiz'>;
 type ResultsParams = TodayStackParamList['Results'];
@@ -112,11 +113,10 @@ export default function QuizScreen({ route, navigation }: Props) {
       if (outcome.status === 'queued') {
         // No connection: the answers are kept and sent when it comes back.
         setIsQueued(true);
-        Alert.alert(
-          'Respuestas guardadas',
-          'No se pudo conectar. Se enviarán solas cuando haya conexión, y entonces verás tu resultado.',
-          [{ text: 'Entendido', onPress: () => navigation.goBack() }]
-        );
+        showToast('Respuestas guardadas. Se enviarán solas cuando haya conexión, y entonces verás tu resultado.', {
+          icon: 'check-circle',
+        });
+        navigation.goBack();
         return;
       }
       const response = outcome.response;
@@ -128,7 +128,7 @@ export default function QuizScreen({ route, navigation }: Props) {
         questions,
       });
     } catch {
-      Alert.alert('Error', 'No se pudieron enviar las respuestas. Inténtalo de nuevo.');
+      showToast('No se pudieron enviar las respuestas. Inténtalo de nuevo.', { icon: 'alert-circle' });
     } finally {
       setIsSubmitting(false);
     }

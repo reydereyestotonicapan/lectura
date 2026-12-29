@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChapterProgressController;
 use App\Http\Controllers\Api\DeleteAccountController;
 use App\Http\Controllers\Api\KidsReadingController;
+use App\Http\Controllers\Api\OfflineReadingsController;
 use App\Http\Controllers\Api\PushTokenController;
 use App\Http\Controllers\Api\ReadingController;
 use App\Http\Controllers\Api\SupportController;
@@ -19,6 +20,8 @@ Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
 
 // Public routes — accessible without auth (guests), but honour token when present
 Route::get('/readings/today', [ReadingController::class, 'today']);
+// Days the app keeps on the phone for offline use (declared before /readings/{day}).
+Route::get('/readings/offline', OfflineReadingsController::class);
 Route::get('/readings/by-date/{date?}', [ReadingController::class, 'byDate']);
 Route::get('/readings/{day}/questions', [ReadingController::class, 'questions']);
 Route::get('/readings/{day}/chapters', [ChapterProgressController::class, 'show']);

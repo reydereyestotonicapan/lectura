@@ -15,6 +15,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useTheme, Radii, Spacing, palette } from '../theme';
 import Icon from './ui/Icon';
 import { ChapterWithProgress } from '../types/chapter';
+import { useConnectivity } from '../offline/useOfflineSync';
 
 /**
  * Origin the local player page is served from. YouTube needs an https origin
@@ -116,6 +117,11 @@ function PlayerContent({
   // progress, and the position of the last one.
   const retryRef = useRef({ count: 0, lastPosition: -1 });
   const [finishedAll, setFinishedAll] = useState(false);
+  // Videos stream from YouTube, so they need a connection. Once a video has
+  // started it keeps its buffer if the connection drops; before that, say
+  // why nothing plays. The player loads by itself when the connection returns.
+  const { isOffline } = useConnectivity();
+  const [started, setStarted] = useState(false);
 
   // Keep the latest callback without re-binding player handlers on every render.
   const onFinishedRef = useRef(onChapterFinished);
@@ -132,6 +138,7 @@ function PlayerContent({
     positionRef.current = 0;
     resumeAtRef.current = 0;
     retryRef.current = { count: 0, lastPosition: -1 };
+    setStarted(false);
     setIndex(next);
     setPlaying(true);
   }, []);
@@ -170,6 +177,7 @@ function PlayerContent({
     (state: PLAYER_STATES) => {
       if (state === PLAYER_STATES.PLAYING) {
         setPlaying(true);
+        setStarted(true);
       } else if (state === PLAYER_STATES.PAUSED) {
         setPlaying(false);
       } else if (state === PLAYER_STATES.ENDED) {
@@ -221,6 +229,8 @@ function PlayerContent({
   }, [current.videoId]);
 
   const currentFailed = failed.has(index);
+  const waitingForConnection = isOffline && !started && !currentFailed;
+  const showsPlaying = playing && !waitingForConnection;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -252,6 +262,14 @@ function PlayerContent({
             <TouchableOpacity onPress={openInYoutube} style={styles.errorBtn}>
               <Text style={styles.errorBtnText}>Abrir en YouTube</Text>
             </TouchableOpacity>
+          </View>
+        ) : waitingForConnection ? (
+          <View style={styles.errorBox} accessibilityLiveRegion="polite">
+            <Icon name="wifi-off" size={28} color="#fff" />
+            <Text style={[styles.errorText, styles.offlineText]}>Sin conexión</Text>
+            <Text style={styles.offlineDetail}>
+              Los videos necesitan internet. Se reproducirá solo cuando vuelva la conexión.
+            </Text>
           </View>
         ) : (
           <YoutubePlayer
@@ -293,11 +311,15 @@ function PlayerContent({
 
         <TouchableOpacity
           onPress={() => (finishedAll ? goTo(0) : setPlaying((p) => !p))}
-          disabled={currentFailed}
-          style={[styles.playBtn, { backgroundColor: colors.gold }, currentFailed && styles.disabled]}
-          accessibilityLabel={finishedAll ? 'Reproducir de nuevo' : playing ? 'Pausar' : 'Reproducir'}
+          disabled={currentFailed || waitingForConnection}
+          style={[
+            styles.playBtn,
+            { backgroundColor: colors.gold },
+            (currentFailed || waitingForConnection) && styles.disabled,
+          ]}
+          accessibilityLabel={finishedAll ? 'Reproducir de nuevo' : showsPlaying ? 'Pausar' : 'Reproducir'}
         >
-          <Icon name={finishedAll ? 'rotate-ccw' : playing ? 'pause' : 'play'} size={22} color={palette.cream900} />
+          <Icon name={finishedAll ? 'rotate-ccw' : showsPlaying ? 'pause' : 'play'} size={22} color={palette.cream900} />
         </TouchableOpacity>
 
         {!isSingle ? (
@@ -338,7 +360,7 @@ function PlayerContent({
                 accessibilityLabel={`Reproducir ${item.chapter.display_name}`}
               >
                 <Text style={[styles.queueIndex, { color: active ? colors.primary : colors.textMuted }]}>
-                  {active && playing ? '▶' : i + 1}
+                  {active && showsPlaying ? '▶' : i + 1}
                 </Text>
                 <Text
                   style={[styles.queueTitle, { color: active ? colors.primary : colors.textPrimary }]}
@@ -415,6 +437,16 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlign: 'center',
     marginBottom: 12,
+  },
+  offlineText: {
+    fontWeight: '600',
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  offlineDetail: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 13,
+    textAlign: 'center',
   },
   errorBtn: {
     backgroundColor: '#CC3333',

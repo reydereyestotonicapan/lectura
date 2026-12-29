@@ -5,6 +5,7 @@ import { KidsStackParamList } from '../navigation/types';
 import { useTheme, Radii, Spacing, createShadows } from '../theme';
 import Icon from '../components/ui/Icon';
 import { getKidsReading, getKidsReadingDownloadUrl } from '../api/kidsReadings';
+import { isNetworkError } from '../offline/store';
 import { KidsReading } from '../types/api';
 import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
@@ -53,6 +54,8 @@ export default function KidsReadingDetailScreen({ route }: Props) {
     } catch (err: any) {
       if (err.response?.status === 404) {
         Alert.alert('Error', 'El archivo PDF no está disponible.');
+      } else if (isNetworkError(err)) {
+        Alert.alert('Sin conexión', 'Necesitas conexión a internet para descargar el PDF.');
       } else {
         Alert.alert('Error', 'No se pudo descargar el PDF. Inténtalo de nuevo.');
       }

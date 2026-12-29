@@ -7,6 +7,12 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
+// kidsReadings only uses axios.isAxiosError; the real module's fetch adapter breaks under jest.
+jest.mock('axios', () => {
+  const isAxiosError = (e: any) => !!e?.isAxiosError;
+  return { __esModule: true, default: { isAxiosError }, isAxiosError };
+});
+
 const mockGet = jest.fn();
 const mockPost = jest.fn();
 const mockDelete = jest.fn();
@@ -27,6 +33,8 @@ import { clearOfflineData } from '../../offline/sync';
 import { getDayView, getQuestions } from '../../api/readings';
 import { submitOrQueueAnswers } from '../../api/answers';
 import { getChaptersWithProgress, markChapterRead } from '../../api/chapters';
+import { getActivities, getActivity } from '../../api/activities';
+import { getCurrentKidsReading, getKidsReading, getKidsReadings } from '../../api/kidsReadings';
 
 const networkError = () => Object.assign(new Error('Network Error'), { isAxiosError: true });
 const httpError = (status: number) => Object.assign(new Error(`HTTP ${status}`), { isAxiosError: true, response: { status } });
@@ -174,5 +182,45 @@ describe('chapter marks offline', () => {
     mockPost.mockResolvedValueOnce({ data: { data: {} } });
     await expect(flushOutbox()).resolves.toBe(1);
     expect(mockPost).toHaveBeenLastCalledWith('/chapters/201/progress');
+  });
+});
+
+describe('Actividades offline', () => {
+  it('opens an activity from the kept list when its detail was never opened', async () => {
+    mockGet.mockResolvedValueOnce({ data: { data: [{ id: 7, name: 'Vigilia' }, { id: 8, name: 'Retiro' }] } });
+    await getActivities();
+
+    mockGet.mockRejectedValue(networkError());
+    await expect(getActivities()).resolves.toHaveLength(2);
+    await expect(getActivity(8)).resolves.toMatchObject({ name: 'Retiro' });
+    await expect(getActivity(99)).rejects.toThrow('Network Error');
+  });
+});
+
+describe('Niños offline', () => {
+  const reading = (id: number) => ({ id, title: `Lectura ${id}` });
+
+  it('serves the kept current week, list and a reading from them', async () => {
+    mockGet
+      .mockResolvedValueOnce({ data: { data: reading(3) } })
+      .mockResolvedValueOnce({ data: { data: [reading(3), reading(2)], meta: { current_page: 1, last_page: 1 } } });
+    await getCurrentKidsReading();
+    await getKidsReadings(1);
+
+    mockGet.mockRejectedValue(networkError());
+    await expect(getCurrentKidsReading()).resolves.toMatchObject({ id: 3 });
+    await expect(getKidsReadings(1)).resolves.toMatchObject({ data: [{ id: 3 }, { id: 2 }] });
+    await expect(getKidsReading(2)).resolves.toMatchObject({ title: 'Lectura 2' });
+  });
+
+  it('shows the kept list without a current week when none was kept', async () => {
+    mockGet
+      .mockRejectedValueOnce(httpError(404))
+      .mockResolvedValueOnce({ data: { data: [reading(2)], meta: { current_page: 1, last_page: 1 } } });
+    await expect(getCurrentKidsReading()).resolves.toBeNull();
+    await getKidsReadings(1);
+
+    mockGet.mockRejectedValue(networkError());
+    await expect(getCurrentKidsReading()).resolves.toBeNull();
   });
 });

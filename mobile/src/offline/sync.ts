@@ -1,3 +1,6 @@
+import { Image } from 'react-native';
+import { getActivities } from '../api/activities';
+import { getCurrentKidsReading, getKidsReadings } from '../api/kidsReadings';
 import { bundleAge, downloadBundle, forgetBundle } from './bundle';
 import { flushOutbox, forgetOutbox } from './outbox';
 import { clearOfflineStore } from './store';
@@ -20,7 +23,7 @@ export function syncOffline(options: { force?: boolean; owner?: string } = {}): 
         const sent = await flushOutbox();
         const owner = currentOwner;
         if (options.force || sent > 0 || (await bundleAge(owner)) > SIX_HOURS) {
-          await downloadBundle(owner);
+          await Promise.allSettled([downloadBundle(owner), keepActivitiesAndKids()]);
         }
       } catch {
         // No connection: everything stays queued and kept for the next try.
@@ -30,6 +33,21 @@ export function syncOffline(options: { force?: boolean; owner?: string } = {}): 
     })();
   }
   return running;
+}
+
+/**
+ * Actividades and Niños are kept alongside the reading days. Their API calls
+ * save their own copies; activity images are warmed in the system image cache
+ * so they can show offline too.
+ */
+async function keepActivitiesAndKids(): Promise<void> {
+  const [activities] = await Promise.allSettled([getActivities(), getCurrentKidsReading(), getKidsReadings(1)]);
+  if (activities.status === 'fulfilled') {
+    activities.value
+      .map((a) => a.image_url)
+      .filter((url): url is string => !!url)
+      .forEach((url) => Image.prefetch(url).catch(() => undefined));
+  }
 }
 
 /**

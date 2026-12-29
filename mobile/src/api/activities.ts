@@ -1,5 +1,5 @@
 import client from './client';
-import { withOfflineCopy } from '../offline/store';
+import { isNetworkError, readJson, withOfflineCopy, writeJson } from '../offline/store';
 import { Activity, ActivityReadResult, UnreadActivitiesSummary } from '../types/api';
 
 /**
@@ -19,10 +19,20 @@ export async function getActivities(): Promise<Activity[]> {
  * @returns Activity details
  */
 export async function getActivity(id: number): Promise<Activity> {
-  return withOfflineCopy(`activity:${id}`, async () => {
+  try {
     const { data } = await client.get(`/activities/${id}`);
+    writeJson(`activity:${id}`, data.data);
     return data.data;
-  });
+  } catch (error) {
+    if (!isNetworkError(error)) throw error;
+    // Offline: the activity as last opened, or as the kept list shows it
+    // (list and detail return the same fields).
+    const kept =
+      (await readJson<Activity>(`activity:${id}`)) ??
+      (await readJson<Activity[]>('activities'))?.find((a) => a.id === id);
+    if (!kept) throw error;
+    return kept;
+  }
 }
 
 /**

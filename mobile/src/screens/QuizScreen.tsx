@@ -192,8 +192,15 @@ export default function QuizScreen({ route, navigation }: Props) {
                 activeOpacity={0.88}
                 style={[styles.submitBtn, (!canSubmit || isSubmitting) && styles.submitBtnDisabled]}
               >
-                <View style={[styles.submitGradient, { backgroundColor: !canSubmit ? colors.textDisabled : colors.primary }]}>
-                  <Text style={[styles.submitText, { color: colors.textInverse }]}>
+                <View
+                  style={[
+                    styles.submitGradient,
+                    canSubmit
+                      ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                      : { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                  ]}
+                >
+                  <Text style={[styles.submitText, { color: canSubmit ? colors.textInverse : colors.textMuted }]}>
                     {isSubmitting ? 'Enviando…' : 'Enviar respuestas'}
                   </Text>
                 </View>
@@ -269,7 +276,7 @@ const styles = StyleSheet.create({
   submitWrap: { marginTop: 8, paddingBottom: 8 },
   submitBtn: { borderRadius: Radii.xl, overflow: 'hidden' },
   submitBtnDisabled: { shadowOpacity: 0, elevation: 0 },
-  submitGradient: { paddingVertical: 16, alignItems: 'center', borderRadius: Radii.xl },
+  submitGradient: { paddingVertical: 16, alignItems: 'center', borderRadius: Radii.xl, borderWidth: 1 },
   submitText: { fontSize: 17, fontWeight: '600' },
 
   completedContainer: {

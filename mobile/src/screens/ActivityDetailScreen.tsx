@@ -151,7 +151,7 @@ export default function ActivityDetailScreen({ route }: Props) {
           <Text style={[styles.title, { color: colors.textPrimary }]}>{activity.name}</Text>
 
           {activity.ministry && (
-            <Text style={[styles.ministry, { color: colors.goldDark }]}>
+            <Text style={[styles.ministry, { color: colors.primary }]}>
               Invita: {activity.ministry.name}
             </Text>
           )}

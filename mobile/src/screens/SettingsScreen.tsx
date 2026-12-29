@@ -149,7 +149,7 @@ export default function SettingsScreen() {
             value={settings.notifications_enabled}
             onValueChange={(enabled) => updateNotificationsEnabled(enabled)}
             trackColor={{ false: colors.border, true: colors.gold }}
-            thumbColor={settings.notifications_enabled ? colors.primary : colors.textMuted}
+            thumbColor={settings.notifications_enabled ? colors.textInverse : colors.textMuted}
             disabled={isDeleting}
           />
         </View>

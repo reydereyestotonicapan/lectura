@@ -98,7 +98,7 @@ export default function OnboardingScreen({ onFinish }: Props) {
                 styles.dot,
                 i === index
                   ? { width: ACTIVE_DOT_WIDTH, backgroundColor: colors.gold }
-                  : { backgroundColor: colors.border },
+                  : { backgroundColor: colors.borderStrong },
               ]}
             />
           ))}

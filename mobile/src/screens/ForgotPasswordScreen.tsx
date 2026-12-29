@@ -126,7 +126,7 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
               >
                 <View style={[styles.primaryGradient, { backgroundColor: isLoading ? colors.textDisabled : colors.primary }]}>
                   {isLoading ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={colors.textInverse} />
                   ) : (
                     <Text style={[styles.primaryText, { color: colors.textInverse }]}>Enviar enlace</Text>
                   )}

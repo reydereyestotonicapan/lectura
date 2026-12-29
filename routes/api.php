@@ -44,6 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
     Route::get('/readings', [ReadingController::class, 'index']);
     Route::get('/readings/progress', [ReadingController::class, 'progress']);
+    Route::get('/readings/months', [ReadingController::class, 'months']);
     Route::get('/readings/{day}', [ReadingController::class, 'show']);
     Route::post('/readings/{day}/answers', [ReadingController::class, 'submitAnswers']);
     Route::get('/profile', [ReadingController::class, 'profile']);

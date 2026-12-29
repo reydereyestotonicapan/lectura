@@ -10,6 +10,7 @@ use App\Models\Day;
 use App\Models\Response;
 use App\Support\AwardCategory;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -65,18 +66,64 @@ class ReadingController extends Controller
     {
         // scope=upcoming lists future readings (soonest first) so users can read
         // ahead; the default (past) keeps today and earlier, newest first.
-        $upcoming = $request->query('scope') === 'upcoming';
+        // month=YYYY-MM narrows the list to one month, for the app's month
+        // accordion; a month holds at most 31 days, so it fits in one page.
+        $validated = $request->validate([
+            'month' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+        ]);
+        $month = $validated['month'] ?? null;
 
-        $days = Day::query()
-            ->when($upcoming,
-                fn ($q) => $q->where('date_assigned', '>', today())->orderBy('date_assigned'),
-                fn ($q) => $q->where('date_assigned', '<=', today())->orderByDesc('date_assigned'),
-            )
+        $days = $this->scopedDays($request)
+            ->when($month, function ($q) use ($month) {
+                $start = Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfMonth();
+                $q->whereBetween('date_assigned', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()]);
+            })
             ->withCount('questions')
             ->withCount($this->answeredCountScope($request->user()->id))
-            ->paginate(20);
+            ->paginate($month ? 31 : 20);
 
         return DayResource::collection($days);
+    }
+
+    /**
+     * The months that hold readings in the requested scope (same order as
+     * index), each with its number of reading days and how many of them the
+     * user has completed (every question answered). The app shows these as the
+     * collapsed headers of its month accordion.
+     */
+    public function months(Request $request): JsonResponse
+    {
+        $days = $this->scopedDays($request)
+            ->withCount('questions')
+            ->withCount($this->answeredCountScope($request->user()->id))
+            ->get(['id', 'date_assigned']);
+
+        $months = $days
+            ->groupBy(fn (Day $day) => Carbon::parse($day->date_assigned)->format('Y-m'))
+            ->map(fn ($monthDays, string $month) => [
+                'month' => $month,
+                'days_count' => $monthDays->count(),
+                'completed_count' => $monthDays
+                    ->filter(fn (Day $day) => $day->questions_count > 0 && $day->answered_count >= $day->questions_count)
+                    ->count(),
+            ])
+            ->values();
+
+        return response()->json(['data' => $months]);
+    }
+
+    /**
+     * Days of the requested scope in display order: past (today and earlier,
+     * newest first) by default, or upcoming (after today, soonest first).
+     */
+    private function scopedDays(Request $request): Builder
+    {
+        $upcoming = $request->query('scope') === 'upcoming';
+
+        return Day::query()->when($upcoming,
+            fn ($q) => $q->where('date_assigned', '>', today())->orderBy('date_assigned'),
+            fn ($q) => $q->where('date_assigned', '<=', today())->orderByDesc('date_assigned'),
+        );
     }
 
     /**

@@ -1,5 +1,5 @@
-import React, { useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Animated } from 'react-native';
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useTheme, Radii, palette } from '../theme';
 import Icon from './ui/Icon';
 import { ChapterWithProgress } from '../types/chapter';
@@ -12,22 +12,12 @@ interface Props {
   isUpdating?: boolean;
 }
 
+/** One row of the chapter list; the list groups the rows in a single card (see DayReadingBody). */
 export default function ChapterListItem({ chapter, onToggle, onRead, onWatch, isUpdating = false }: Props) {
   const { colors } = useTheme();
-  const scale = useRef(new Animated.Value(1)).current;
-
-  const pressIn = () =>
-    Animated.spring(scale, { toValue: 0.985, useNativeDriver: true, speed: 60, bounciness: 0 }).start();
-  const pressOut = () =>
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 60, bounciness: 0 }).start();
 
   return (
-    <Animated.View style={[
-      styles.card, 
-      { backgroundColor: colors.surface, borderColor: colors.border },
-      chapter.is_read && { backgroundColor: colors.surfaceWarm, borderColor: colors.goldLight },
-      { transform: [{ scale }] }
-    ]}>
+    <View style={styles.row}>
       {/* Checkbox */}
       <TouchableOpacity
         style={styles.checkWrap}
@@ -53,9 +43,7 @@ export default function ChapterListItem({ chapter, onToggle, onRead, onWatch, is
       <TouchableOpacity
         style={styles.nameWrap}
         onPress={() => onRead(chapter)}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
-        activeOpacity={1}
+        activeOpacity={0.6}
       >
         <Text 
           style={[
@@ -90,19 +78,16 @@ export default function ChapterListItem({ chapter, onToggle, onRead, onWatch, is
           <Text style={[styles.btnReadText, { color: colors.primary }]}>Leer</Text>
         </TouchableOpacity>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: Radii.lg,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    marginBottom: 8,
-    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
   },
   checkWrap: {
     width: 36,

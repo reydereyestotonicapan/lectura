@@ -207,15 +207,14 @@ export default function DayReadingBody({
             ) : null}
           </View>
         ) : (
-          chapters.map((chapter) => (
-            <ChapterListItem
-              key={chapter.id}
-              chapter={chapter}
-              onToggle={onToggle}
-              onRead={onRead}
-              onWatch={handleWatch}
-            />
-          ))
+          <View style={[styles.chapterCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            {chapters.map((chapter, i) => (
+              <React.Fragment key={chapter.id}>
+                {i > 0 ? <View style={[styles.chapterDivider, { backgroundColor: colors.border }]} /> : null}
+                <ChapterListItem chapter={chapter} onToggle={onToggle} onRead={onRead} onWatch={handleWatch} />
+              </React.Fragment>
+            ))}
+          </View>
         )}
       </AnimatedFade>
 
@@ -259,6 +258,16 @@ export default function DayReadingBody({
 }
 
 const styles = StyleSheet.create({
+  chapterCard: {
+    borderRadius: Radii.lg,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  // Starts under the chapter names, past the checkbox column.
+  chapterDivider: {
+    height: 1,
+    marginLeft: 56,
+  },
   // Hero date strip
   hero: {
     paddingHorizontal: Spacing.xl,

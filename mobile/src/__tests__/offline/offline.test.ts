@@ -30,7 +30,8 @@ import { withOfflineCopy } from '../../offline/store';
 import { downloadBundle } from '../../offline/bundle';
 import { flushOutbox, pendingAnswerIds, queueAnswers } from '../../offline/outbox';
 import { clearOfflineData } from '../../offline/sync';
-import { getDayView, getQuestions } from '../../api/readings';
+import { getDayView, getQuestions, getResponses } from '../../api/readings';
+import { keepResults } from '../../offline/results';
 import { submitOrQueueAnswers } from '../../api/answers';
 import { getChaptersWithProgress, markChapterRead } from '../../api/chapters';
 import { getActivities, getActivity } from '../../api/activities';
@@ -222,5 +223,45 @@ describe('Niños offline', () => {
 
     mockGet.mockRejectedValue(networkError());
     await expect(getCurrentKidsReading()).resolves.toBeNull();
+  });
+});
+
+describe('results offline', () => {
+  const response = (id: number, date: string) => ({
+    id,
+    status: 'Correcta',
+    question: `Pregunta ${id}`,
+    your_answer: 'a',
+    correct_answer: 'a',
+    team_comment: null,
+    day_month: '1',
+    chapters: 'Proverbios 1',
+    date: `${date}T00:00:00.000000Z`,
+    created_at: '2026-12-28T12:00:00.000Z',
+  });
+
+  it('reopens results seen online', async () => {
+    const page = { data: [response(1, '2026-12-28')], meta: { current_page: 1, last_page: 1, per_page: 20, total: 1 } };
+    mockGet.mockResolvedValueOnce({ data: page });
+    await getResponses(1, 1);
+    mockGet.mockRejectedValueOnce(networkError());
+    expect(await getResponses(1, 1)).toEqual(page);
+  });
+
+  it('keeps the results of answered kept days, stopping at older days', async () => {
+    await keepTwoDays();
+    mockGet.mockResolvedValueOnce({
+      data: {
+        data: [response(5, '2026-12-28'), response(4, '2026-12-28'), response(3, '2026-12-20')],
+        meta: { current_page: 1, last_page: 3, per_page: 20, total: 50 },
+      },
+    });
+    await keepResults();
+    expect(mockGet).toHaveBeenCalledTimes(2); // bundle + one page of responses
+
+    mockGet.mockRejectedValueOnce(networkError());
+    const kept = await getResponses(1, 1);
+    expect(kept.data.map((r) => r.id)).toEqual([5, 4]);
+    expect(kept.meta.last_page).toBe(1);
   });
 });

@@ -149,3 +149,13 @@ export async function keepAnswered(dayId: number, questionIds: number[]): Promis
     };
   });
 }
+
+/** Kept days answered by the user, by date, and the first kept date. */
+export async function answeredDaysByDate(): Promise<{ ids: Map<string, number>; from: string | null }> {
+  const bundle = await load();
+  const ids = new Map<string, number>();
+  bundle?.days
+    .filter((d) => d.answered_question_ids.length > 0)
+    .forEach((d) => ids.set(d.day.date_assigned, d.day.id));
+  return { ids, from: bundle?.before_date ?? null };
+}

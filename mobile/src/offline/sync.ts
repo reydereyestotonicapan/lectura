@@ -3,6 +3,7 @@ import { getActivities } from '../api/activities';
 import { getCurrentKidsReading, getKidsReadings } from '../api/kidsReadings';
 import { bundleAge, downloadBundle, forgetBundle } from './bundle';
 import { flushOutbox, forgetOutbox } from './outbox';
+import { keepResults } from './results';
 import { clearOfflineStore } from './store';
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
@@ -23,7 +24,7 @@ export function syncOffline(options: { force?: boolean; owner?: string } = {}): 
         const sent = await flushOutbox();
         const owner = currentOwner;
         if (options.force || sent > 0 || (await bundleAge(owner)) > SIX_HOURS) {
-          await Promise.allSettled([downloadBundle(owner), keepActivitiesAndKids()]);
+          await Promise.allSettled([downloadDays(owner), keepActivitiesAndKids()]);
         }
       } catch {
         // No connection: everything stays queued and kept for the next try.
@@ -33,6 +34,12 @@ export function syncOffline(options: { force?: boolean; owner?: string } = {}): 
     })();
   }
   return running;
+}
+
+/** The kept days, then the results of the ones the user answered (guests have none). */
+async function downloadDays(owner: string): Promise<void> {
+  await downloadBundle(owner);
+  if (owner !== 'guest') await keepResults();
 }
 
 /**
@@ -59,7 +66,7 @@ export function flushPending(): Promise<void> {
   if (!running) {
     running = (async () => {
       try {
-        if ((await flushOutbox()) > 0) await downloadBundle(currentOwner);
+        if ((await flushOutbox()) > 0) await downloadDays(currentOwner);
       } catch {
         // Still no connection: keep everything for the next try.
       } finally {

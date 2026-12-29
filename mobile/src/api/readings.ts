@@ -2,6 +2,7 @@ import client from './client';
 import { Day, Question, PaginatedResponse, UserResponse } from '../types/api';
 import { dayFromBundle, dayViewFromBundle, keepDay, questionsFromBundle } from '../offline/bundle';
 import { pendingAnswerIds } from '../offline/outbox';
+import { resultsKey } from '../offline/results';
 import { isNetworkError, withOfflineCopy } from '../offline/store';
 
 /** Count answers given offline (not sent yet) as answered. */
@@ -124,8 +125,12 @@ export async function getQuestions(dayId: number): Promise<QuestionsResponse> {
 }
 
 export async function getResponses(page = 1, dayId?: number): Promise<PaginatedResponse<UserResponse>> {
-  const { data } = await client.get('/responses', { params: { page, day: dayId } });
-  return data;
+  const request = async () => {
+    const { data } = await client.get('/responses', { params: { page, day: dayId } });
+    return data as PaginatedResponse<UserResponse>;
+  };
+  // A day's results are kept so they open again offline.
+  return dayId === undefined ? request() : withOfflineCopy(resultsKey(dayId, page), request);
 }
 
 export interface ResultDay {

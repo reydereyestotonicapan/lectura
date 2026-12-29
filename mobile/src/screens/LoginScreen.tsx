@@ -218,7 +218,7 @@ export default function LoginScreen({ navigation }: Props) {
               <Icon name="eye" color={colors.textSecondary} />
               <View style={styles.guestBody}>
                 <Text style={[styles.guestTitle, { color: colors.primary }]}>Explorar como invitado</Text>
-                <Text style={[styles.guestSub, { color: colors.textMuted }]}>Ve la lectura y preguntas de hoy · Sin cuenta</Text>
+                <Text style={[styles.guestSub, { color: colors.textMuted }]}>Lectura de hoy y para niños · Sin cuenta</Text>
               </View>
             </View>
             <Icon name="chevron-right" size={16} color={colors.textMuted} />

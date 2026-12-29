@@ -5,7 +5,6 @@ import { hasSeenOnboarding, markOnboardingSeen } from '../storage/onboardingStor
 import OnboardingScreen from '../screens/OnboardingScreen';
 import AuthStack from './AuthStack';
 import AppTabs from './AppTabs';
-import TodayStack from './TodayStack';
 
 export default function RootNavigator() {
   const { isAuthenticated, isGuest, isLoading } = useAuth();
@@ -37,8 +36,8 @@ export default function RootNavigator() {
     );
   }
 
-  if (isAuthenticated) return <AppTabs />;
-  if (isGuest) return <TodayStack />;
+  // Guests get the tabs too (Hoy and Niños); AppTabs leaves out Cuenta for them.
+  if (isAuthenticated || isGuest) return <AppTabs />;
   // First app open: show the intro before the login screen.
   if (!onboardingSeen) return <OnboardingScreen onFinish={finishOnboarding} />;
   return <AuthStack />;

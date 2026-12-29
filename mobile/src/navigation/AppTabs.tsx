@@ -7,6 +7,7 @@ import TodayStack from './TodayStack';
 import AccountStack from './AccountStack';
 import KidsStack from './KidsStack';
 import { useTheme } from '../theme';
+import { useAuth } from '../auth/AuthContext';
 import Icon, { IconName } from '../components/ui/Icon';
 
 const Tab = createBottomTabNavigator<AppTabsParamList>();
@@ -37,6 +38,7 @@ function TabLabel({ text, color }: { text: string; color: string }) {
 
 export default function AppTabs() {
   const { colors } = useTheme();
+  const { isGuest } = useAuth();
   const insets = useSafeAreaInsets();
 
   return (
@@ -84,15 +86,18 @@ export default function AppTabs() {
           tabBarIcon: ({ focused }) => <TabIcon name="smile" focused={focused} colors={colors} />,
         }}
       />
-      <Tab.Screen
-        name="Account"
-        component={AccountStack}
-        options={{
-          tabBarLabel: ({ color }) => <TabLabel text="Cuenta" color={color} />,
-          tabBarAccessibilityLabel: 'Cuenta',
-          tabBarIcon: ({ focused }) => <TabIcon name="user" focused={focused} colors={colors} />,
-        }}
-      />
+      {/* Guests have no account to show; they sign in from the Hoy header. */}
+      {!isGuest && (
+        <Tab.Screen
+          name="Account"
+          component={AccountStack}
+          options={{
+            tabBarLabel: ({ color }) => <TabLabel text="Cuenta" color={color} />,
+            tabBarAccessibilityLabel: 'Cuenta',
+            tabBarIcon: ({ focused }) => <TabIcon name="user" focused={focused} colors={colors} />,
+          }}
+        />
+      )}
     </Tab.Navigator>
   );
 }

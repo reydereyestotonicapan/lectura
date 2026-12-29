@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { KidsStackParamList } from '../navigation/types';
@@ -93,10 +93,15 @@ export default function KidsReadingsScreen({ navigation }: Props) {
   const [isLoading, setIsLoading] = useState(true);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  // Once readings are on screen, a failed reload keeps them and shows a note
+  // instead of replacing them with the error screen.
+  const hasLoadedRef = useRef(false);
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
+  const fetchReadings = useCallback(async () => {
     setError(null);
+    setRefreshFailed(false);
     try {
       const [current, list] = await Promise.all([
         getCurrentKidsReading(),
@@ -106,12 +111,25 @@ export default function KidsReadingsScreen({ navigation }: Props) {
       setReadings(list.data);
       setLastPage(list.meta.last_page);
       setPage(1);
+      hasLoadedRef.current = true;
     } catch {
-      setError('No se pudo cargar las lecturas. Verifica tu conexión.');
+      if (hasLoadedRef.current) setRefreshFailed(true);
+      else setError('No se pudieron cargar las lecturas. Verifica tu conexión.');
     } finally {
       setIsLoading(false);
     }
   }, []);
+
+  const loadData = useCallback(() => {
+    setIsLoading(true);
+    fetchReadings();
+  }, [fetchReadings]);
+
+  const pullToRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    await fetchReadings();
+    setIsRefreshing(false);
+  }, [fetchReadings]);
 
   useEffect(() => {
     loadData();
@@ -146,27 +164,27 @@ export default function KidsReadingsScreen({ navigation }: Props) {
 
   if (isLoading) return <LoadingState />;
   if (error) return <ErrorState message={error} onRetry={loadData} />;
-  if (!currentReading && readings.length === 0) {
-    return (
-      <EmptyState
-        icon="smile"
-        message="Sin lecturas disponibles"
-        detail="Pronto habrá nuevas lecturas para niños"
-      />
-    );
-  }
+  const hasNothing = !currentReading && readings.length === 0;
 
   return (
     <FlatList
       style={[styles.root, { backgroundColor: colors.background }]}
       data={filteredReadings}
       keyExtractor={(r) => String(r.id)}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, hasNothing && styles.emptyList]}
+      refreshing={isRefreshing}
+      onRefresh={pullToRefresh}
       onEndReached={loadMore}
       onEndReachedThreshold={0.3}
       showsVerticalScrollIndicator={false}
       ListHeaderComponent={
         <View>
+          {refreshFailed && (
+            <Text style={[styles.refreshError, { color: colors.textMuted }]}>
+              No se pudo actualizar. Desliza hacia abajo para reintentar.
+            </Text>
+          )}
+
           {/* Current week's reading - highlighted */}
           {currentReading && (
             <View style={styles.currentSection}>
@@ -200,7 +218,13 @@ export default function KidsReadingsScreen({ navigation }: Props) {
               No hay lecturas anteriores aún.
             </Text>
           </View>
-        ) : null
+        ) : (
+          <EmptyState
+            icon="smile"
+            message="Sin lecturas disponibles"
+            detail="Pronto habrá nuevas lecturas para niños"
+          />
+        )
       }
       renderItem={({ item, index }) => (
         <ReadingCard
@@ -220,6 +244,15 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingBottom: 32,
+  },
+  emptyList: {
+    flexGrow: 1,
+  },
+  refreshError: {
+    fontSize: 13,
+    textAlign: 'center',
+    marginHorizontal: Spacing.base,
+    marginTop: 12,
   },
   footer: {
     marginVertical: 16,

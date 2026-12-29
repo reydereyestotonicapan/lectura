@@ -124,7 +124,6 @@ export default function DayReadingBody({
 
               <View style={styles.heroCenter}>
                 <Text style={[styles.heroDate, styles.heroDateCentered, { color: colors.textPrimary }]}>{formatDate(day.date_assigned)}</Text>
-                {day.day_month ? <Text style={[styles.heroLabel, { color: colors.textMuted }]}>{day.day_month}</Text> : null}
                 <View style={[styles.gilt, styles.giltCentered, { backgroundColor: colors.gold }]} />
                 {!nav.isToday ? (
                   <TouchableOpacity style={[styles.todayPill, { borderColor: colors.borderMed }]} onPress={nav.onToday} accessibilityLabel="Volver a hoy">
@@ -146,8 +145,7 @@ export default function DayReadingBody({
           ) : (
             <>
               <Text style={[styles.heroDate, { color: colors.textPrimary }]}>{formatDate(day.date_assigned)}</Text>
-              {day.day_month ? <Text style={[styles.heroLabel, { color: colors.textMuted }]}>{day.day_month}</Text> : null}
-            <View style={[styles.gilt, { backgroundColor: colors.gold }]} />
+              <View style={[styles.gilt, { backgroundColor: colors.gold }]} />
             </>
           )}
         </View>
@@ -270,10 +268,6 @@ const styles = StyleSheet.create({
   heroDate: {
     fontSize: 22,
     fontWeight: '600',
-  },
-  heroLabel: {
-    fontSize: 13,
-    marginTop: 4,
   },
 
   // Signature: a short gilt rule, like the gold edge of a Bible page.

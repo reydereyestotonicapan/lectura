@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, RefreshControl } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -16,15 +16,6 @@ import { useReadingActions } from '../hooks/useReadingActions';
 import { useMonthlyProgress } from '../hooks/useMonthlyProgress';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'ReadingDetail'>;
-
-function capitalizedDate(dateStr: string) {
-  const s = new Date(dateStr + 'T00:00:00').toLocaleDateString('es-ES', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
 
 export default function ReadingDetailScreen({ route, navigation }: Props) {
   const { dayId } = route.params;
@@ -78,12 +69,6 @@ export default function ReadingDetailScreen({ route, navigation }: Props) {
       else didFocus.current = true;
     }, [load])
   );
-
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title: day ? capitalizedDate(day.date_assigned) : 'Lectura',
-    });
-  }, [navigation, day]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

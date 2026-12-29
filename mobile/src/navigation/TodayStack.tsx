@@ -34,7 +34,8 @@ export default function TodayStack() {
       <Stack.Screen name="ReadingsList" component={ReadingsScreen} options={{ title: 'Lecturas' }} />
       <Stack.Screen name="ActivityList" component={ActivityListScreen} options={{ title: 'Actividades' }} />
       <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} options={{ title: 'Actividad' }} />
-      <Stack.Screen name="ReadingDetail" component={ReadingDetailScreen} options={{ title: 'Lectura' }} />
+      {/* No title: the date is the screen's hero, and the back button says where you came from. */}
+      <Stack.Screen name="ReadingDetail" component={ReadingDetailScreen} options={{ title: '' }} />
       <Stack.Screen name="Quiz" component={QuizScreen} options={{ title: 'Preguntas', headerBackTitle: BACK_TITLE }} />
       <Stack.Screen name="Results" component={ResultsScreen} options={{ title: 'Resultados', headerBackTitle: BACK_TITLE }} />
       <Stack.Screen name="DayResults" component={DayResultsScreen} options={{ title: 'Resultados', headerBackTitle: BACK_TITLE }} />

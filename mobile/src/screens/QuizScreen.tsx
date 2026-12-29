@@ -16,7 +16,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { usePreventRemove } from '@react-navigation/native';
 import { TodayStackParamList } from '../navigation/types';
 import { getQuestions } from '../api/readings';
-import { submitAnswers } from '../api/answers';
+import { submitOrQueueAnswers } from '../api/answers';
 import { Question } from '../types/api';
 import QuestionCard from '../components/QuestionCard';
 import LoadingState from '../components/LoadingState';
@@ -48,6 +48,8 @@ export default function QuizScreen({ route, navigation }: Props) {
   // Set once the answers are saved; the Results replace runs from an effect so
   // the leave guard below is already off when the screen is removed.
   const [submittedResults, setSubmittedResults] = useState<ResultsParams | null>(null);
+  // Answers kept to send later (no connection): leaving needs no confirmation.
+  const [isQueued, setIsQueued] = useState(false);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -81,7 +83,7 @@ export default function QuizScreen({ route, navigation }: Props) {
     Object.keys(selectedAnswers).length > 0 || Object.values(comments).some((c) => c.trim().length > 0);
 
   // Leaving (back button, swipe, header arrow) would silently drop the answers.
-  usePreventRemove(hasDraft && submittedResults === null, ({ data }) => {
+  usePreventRemove(hasDraft && submittedResults === null && !isQueued, ({ data }) => {
     Alert.alert('¿Salir sin enviar?', 'Se perderán las respuestas que marcaste.', [
       { text: 'Seguir respondiendo', style: 'cancel' },
       { text: 'Salir', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
@@ -106,7 +108,18 @@ export default function QuizScreen({ route, navigation }: Props) {
           ? { question_id: q.id, comment_user: comments[q.id] }
           : { question_id: q.id, answer_id: selectedAnswers[q.id] };
       });
-      const response = await submitAnswers(dayId, answers);
+      const outcome = await submitOrQueueAnswers(dayId, answers);
+      if (outcome.status === 'queued') {
+        // No connection: the answers are kept and sent when it comes back.
+        setIsQueued(true);
+        Alert.alert(
+          'Respuestas guardadas',
+          'No se pudo conectar. Se enviarán solas cuando haya conexión, y entonces verás tu resultado.',
+          [{ text: 'Entendido', onPress: () => navigation.goBack() }]
+        );
+        return;
+      }
+      const response = outcome.response;
       setSubmittedResults({
         dayId,
         score: response.score,

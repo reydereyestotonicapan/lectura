@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { signOut as firebaseSignOut } from 'firebase/auth';
 import { getToken, saveToken, deleteToken } from '../storage/secureStore';
+import { clearOfflineData } from '../offline/sync';
 import { setSignOutHandler } from '../api/client';
 import { deleteAccount as apiDeleteAccount } from '../api/auth';
 import { firebaseAuth } from '../firebase';
@@ -73,8 +74,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Ignore errors if not signed in with Firebase
     }
     
-    // Clear app token
+    // Clear app token and what was kept for offline use (it's this user's)
     await deleteToken();
+    await clearOfflineData();
     setUser(null);
     setHasToken(false);
   };

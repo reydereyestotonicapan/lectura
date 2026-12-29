@@ -1,4 +1,5 @@
 import client from './client';
+import { withOfflineCopy } from '../offline/store';
 import { Activity, ActivityReadResult, UnreadActivitiesSummary } from '../types/api';
 
 /**
@@ -6,8 +7,10 @@ import { Activity, ActivityReadResult, UnreadActivitiesSummary } from '../types/
  * @returns List of activities
  */
 export async function getActivities(): Promise<Activity[]> {
-  const { data } = await client.get('/activities');
-  return data.data;
+  return withOfflineCopy('activities', async () => {
+    const { data } = await client.get('/activities');
+    return data.data;
+  });
 }
 
 /**
@@ -16,8 +19,10 @@ export async function getActivities(): Promise<Activity[]> {
  * @returns Activity details
  */
 export async function getActivity(id: number): Promise<Activity> {
-  const { data } = await client.get(`/activities/${id}`);
-  return data.data;
+  return withOfflineCopy(`activity:${id}`, async () => {
+    const { data } = await client.get(`/activities/${id}`);
+    return data.data;
+  });
 }
 
 /**

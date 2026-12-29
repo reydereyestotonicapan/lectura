@@ -1,6 +1,6 @@
 import React from 'react';
 import { Platform, Text } from 'react-native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppTabsParamList } from './types';
 import TodayStack from './TodayStack';
@@ -9,6 +9,8 @@ import KidsStack from './KidsStack';
 import { useTheme } from '../theme';
 import { useAuth } from '../auth/AuthContext';
 import Icon, { IconName } from '../components/ui/Icon';
+import OfflineBanner from '../components/OfflineBanner';
+import { useOfflineSync } from '../offline/useOfflineSync';
 
 const Tab = createBottomTabNavigator<AppTabsParamList>();
 
@@ -39,10 +41,17 @@ function TabLabel({ text, color }: { text: string; color: string }) {
 export default function AppTabs() {
   const { colors } = useTheme();
   const { isGuest } = useAuth();
+  useOfflineSync(isGuest ? 'guest' : 'user');
   const insets = useSafeAreaInsets();
 
   return (
     <Tab.Navigator
+      tabBar={(props) => (
+        <>
+          <OfflineBanner />
+          <BottomTabBar {...props} />
+        </>
+      )}
       screenOptions={{
         headerShown: false,
         // Labels stay visible: an icon alone (a smile for Niños) is a guess for

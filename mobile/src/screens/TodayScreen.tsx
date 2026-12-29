@@ -15,17 +15,11 @@ import { useChapterProgress } from '../hooks/useChapterProgress';
 import { useUserSettings } from '../hooks/useUserSettings';
 import { useAuth } from '../auth/AuthContext';
 import { useReadingActions } from '../hooks/useReadingActions';
+import { localDateString } from '../utils/date';
+import { syncOffline } from '../offline/sync';
 import { useMonthlyProgress } from '../hooks/useMonthlyProgress';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'Today'>;
-
-/** The device's local date as YYYY-MM-DD. */
-function localDateString(): string {
-  const d = new Date();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${mm}-${dd}`;
-}
 
 export default function TodayScreen({ navigation }: Props) {
   const { colors } = useTheme();
@@ -152,6 +146,8 @@ export default function TodayScreen({ navigation }: Props) {
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
+      // Pulling down also sends anything queued offline and refreshes the kept days.
+      await syncOffline({ force: true });
       await refreshCurrent(true);
     } finally {
       setRefreshing(false);

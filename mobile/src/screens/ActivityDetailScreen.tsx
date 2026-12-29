@@ -27,6 +27,11 @@ const ACTIVITY_UNAVAILABLE_MESSAGE = 'La actividad ya no está disponible';
 const ACTIVITY_LOAD_ERROR_MESSAGE = 'No se pudo cargar la actividad. Verifica tu conexión.';
 const IMAGE_ASPECT_RATIO = 16 / 9;
 
+interface ActivityAction {
+  label: string;
+  onPress: () => void;
+}
+
 export default function ActivityDetailScreen({ route }: Props) {
   const { activityId } = route.params;
   const { colors, isDark } = useTheme();
@@ -99,6 +104,24 @@ export default function ActivityDetailScreen({ route }: Props) {
   }
   if (!activity) return null;
 
+  // One primary action: the activity's own link when it has one, otherwise
+  // the phone's own calendar (Apple on iOS, Google elsewhere). The rest follow
+  // as secondary buttons.
+  const linkUrl = activity.link_url;
+  const linkAction: ActivityAction | null = linkUrl !== null
+    ? { label: LINK_BUTTON_LABEL, onPress: () => handleLinkPress(linkUrl) }
+    : null;
+  const googleAction: ActivityAction = {
+    label: GOOGLE_CALENDAR_BUTTON_LABEL,
+    onPress: () => handleCalendarPress(openGoogleCalendar),
+  };
+  const appleAction: ActivityAction | null = shouldShowAppleCalendarButton(Platform.OS)
+    ? { label: APPLE_CALENDAR_BUTTON_LABEL, onPress: () => handleCalendarPress(addEventToAppleCalendar) }
+    : null;
+  const actions = [linkAction, appleAction, googleAction].filter(
+    (action): action is ActivityAction => action !== null
+  );
+
   return (
     <ScrollView
       style={[styles.root, { backgroundColor: colors.background }]}
@@ -112,7 +135,12 @@ export default function ActivityDetailScreen({ route }: Props) {
             accessibilityRole="imagebutton"
             accessibilityLabel={`Ver imagen completa de ${activity.name}`}
           >
-            <Image source={{ uri: activity.image_url }} style={styles.image} resizeMode="cover" />
+            <Image
+              source={{ uri: activity.image_url }}
+              style={[styles.image, { backgroundColor: colors.primaryLight }]}
+              resizeMode="cover"
+              accessible={false}
+            />
             <View style={styles.expandBadge} pointerEvents="none">
               <Icon name="maximize-2" size={16} color="#FFFFFF" />
             </View>
@@ -136,22 +164,11 @@ export default function ActivityDetailScreen({ route }: Props) {
             value={formatActivityTimeRange(activity.scheduled_at, activity.ends_at)}
           />
 
-          {activity.link_url !== null && (
-            <CalendarButton
-              label={LINK_BUTTON_LABEL}
-              onPress={() => handleLinkPress(activity.link_url as string)}
-            />
-          )}
-          <CalendarButton
-            label={GOOGLE_CALENDAR_BUTTON_LABEL}
-            onPress={() => handleCalendarPress(openGoogleCalendar)}
-          />
-          {shouldShowAppleCalendarButton(Platform.OS) && (
-            <CalendarButton
-              label={APPLE_CALENDAR_BUTTON_LABEL}
-              onPress={() => handleCalendarPress(addEventToAppleCalendar)}
-            />
-          )}
+          <View style={styles.actions}>
+            {actions.map((action, i) => (
+              <ActionButton key={action.label} label={action.label} onPress={action.onPress} primary={i === 0} />
+            ))}
+          </View>
         </View>
       </View>
 
@@ -181,7 +198,7 @@ function DetailRow({ icon, label, value }: { icon: IconName; label: string; valu
   );
 }
 
-function CalendarButton({ label, onPress }: { label: string; onPress: () => void }) {
+function ActionButton({ label, onPress, primary }: { label: string; onPress: () => void; primary: boolean }) {
   const { colors } = useTheme();
 
   return (
@@ -189,9 +206,15 @@ function CalendarButton({ label, onPress }: { label: string; onPress: () => void
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={[styles.calendarButton, { backgroundColor: colors.primaryLight, borderColor: colors.gold }]}
+      style={({ pressed }) => [
+        styles.actionButton,
+        primary
+          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+          : { backgroundColor: colors.surface, borderColor: colors.border },
+        pressed && styles.actionButtonPressed,
+      ]}
     >
-      <Text style={[styles.calendarButtonText, { color: colors.goldDark }]}>{label}</Text>
+      <Text style={[styles.actionButtonText, { color: primary ? colors.textInverse : colors.primary }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -231,6 +254,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   row: { marginTop: 12 },
+  actions: { marginTop: 12 },
   rowLabelWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -245,14 +269,17 @@ const styles = StyleSheet.create({
     fontSize: 17,
     lineHeight: 24,
   },
-  calendarButton: {
-    marginTop: 16,
+  actionButton: {
+    marginTop: 12,
+    minHeight: 48,
     paddingVertical: 12,
     borderRadius: Radii.xl,
     borderWidth: 1,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  calendarButtonText: {
+  actionButtonPressed: { opacity: 0.8 },
+  actionButtonText: {
     fontSize: 15,
     fontWeight: '600',
   },

@@ -37,3 +37,28 @@ export function formatActivityTimeRange(startIso: string, endIso: string | null)
 export function shouldShowUnreadIndicator(unreadCount: number): boolean {
   return unreadCount > 0;
 }
+
+const WEEKDAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const SHORT_MONTH_NAMES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * "Hoy", "Mañana" or "Martes 29 dic" for the list of activities. Reads the
+ * date as written in the ISO string (the church's local date), and compares it
+ * with `today` in the phone's local calendar.
+ */
+export function formatActivityDayLabel(iso: string, today: Date = new Date()): string {
+  const match = ISO_DATE_TIME_PATTERN.exec(iso);
+  if (!match) {
+    return '';
+  }
+
+  const [, year, month, day] = match;
+  const activityDay = new Date(Number(year), Number(month) - 1, Number(day));
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const daysAway = Math.round((activityDay.getTime() - startOfToday.getTime()) / MILLISECONDS_PER_DAY);
+
+  if (daysAway === 0) return 'Hoy';
+  if (daysAway === 1) return 'Mañana';
+  return `${WEEKDAY_NAMES[activityDay.getDay()]} ${Number(day)} ${SHORT_MONTH_NAMES[Number(month) - 1]}`;
+}

@@ -13,6 +13,24 @@ export async function getReadings(page = 1, scope: ReadingsScope = 'past'): Prom
   return data;
 }
 
+export interface ReadingMonth {
+  month: string; // "YYYY-MM"
+  days_count: number;
+  completed_count: number;
+}
+
+/** Months with readings in the scope, in display order, with the user's completed days. */
+export async function getReadingMonths(scope: ReadingsScope): Promise<ReadingMonth[]> {
+  const { data } = await client.get('/readings/months', { params: { scope } });
+  return data.data;
+}
+
+/** Every reading day of one month ("YYYY-MM") within the scope. */
+export async function getReadingsForMonth(month: string, scope: ReadingsScope): Promise<Day[]> {
+  const { data } = await client.get('/readings', { params: { month, scope } });
+  return data.data;
+}
+
 export type AwardCategory = 'bronze' | 'silver' | 'gold';
 
 export interface MonthlyProgress {

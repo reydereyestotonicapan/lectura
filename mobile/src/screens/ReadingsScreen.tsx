@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, SectionList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, SectionList, TouchableOpacity, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useTheme, Radii, Spacing, createShadows } from '../theme';
 import Icon from '../components/ui/Icon';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { TodayStackParamList } from '../navigation/types';
-import { getReadings, ReadingsScope } from '../api/readings';
+import { getReadingMonths, getReadingsForMonth, ReadingMonth, ReadingsScope } from '../api/readings';
 import { Day } from '../types/api';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import AnimatedFade from '../components/ui/AnimatedFade';
-import { groupDaysByMonth, mergeDays } from '../utils/readingsSections';
+import { monthSummary, monthTitle } from '../utils/readingsSections';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'ReadingsList'>;
 
@@ -72,64 +72,103 @@ function DayCard({ day, onPress, index }: { day: Day; onPress: () => void; index
   );
 }
 
+interface MonthSectionData {
+  key: string;
+  month: ReadingMonth;
+  data: Day[];
+}
+
 export default function ReadingsScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const [scope, setScope] = useState<ReadingsScope>('past');
-  const [days, setDays] = useState<Day[]>([]);
-  const [page, setPage] = useState(1);
-  const [lastPage, setLastPage] = useState(1);
+  const [months, setMonths] = useState<ReadingMonth[]>([]);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [daysByMonth, setDaysByMonth] = useState<Record<string, Day[]>>({});
+  const [loadingMonths, setLoadingMonths] = useState<Set<string>>(new Set());
+  const [failedMonths, setFailedMonths] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
-  const [isFetchingMore, setIsFetchingMore] = useState(false);
-  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Refs so the focus refresh and the end-of-list loader always see the latest
-  // values without re-running effects (and refetching) whenever they change.
+  // Refs so the focus refresh always sees the latest values without re-running
+  // the effect (and refetching) whenever they change.
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
-  const pageRef = useRef(page);
-  pageRef.current = page;
-  const fetchingMoreRef = useRef(false);
-  // False until the first page of the current scope has loaded; the focus
-  // refresh waits for it so opening the screen does not fetch page 1 twice.
+  const expandedRef = useRef(expanded);
+  expandedRef.current = expanded;
+  // False until the months of the current scope have loaded; the focus refresh
+  // waits for it so opening the screen does not fetch everything twice.
   const hasLoadedRef = useRef(false);
+
+  const setIn = (setter: React.Dispatch<React.SetStateAction<Set<string>>>, key: string, on: boolean) =>
+    setter((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+
+  const loadMonthDays = useCallback(async (month: string, requestScope: ReadingsScope) => {
+    setIn(setLoadingMonths, month, true);
+    setIn(setFailedMonths, month, false);
+    try {
+      const days = await getReadingsForMonth(month, requestScope);
+      if (scopeRef.current !== requestScope) return;
+      setDaysByMonth((prev) => ({ ...prev, [month]: days }));
+    } catch {
+      if (scopeRef.current === requestScope) setIn(setFailedMonths, month, true);
+    } finally {
+      setIn(setLoadingMonths, month, false);
+    }
+  }, []);
 
   const init = useCallback(async () => {
     const requestScope = scope;
     hasLoadedRef.current = false;
     setIsLoading(true);
     setError(null);
-    setLoadMoreFailed(false);
+    setMonths([]);
+    setDaysByMonth({});
+    setFailedMonths(new Set());
     try {
-      const data = await getReadings(1, requestScope);
+      const loaded = await getReadingMonths(requestScope);
       if (scopeRef.current !== requestScope) return;
-      setDays(data.data);
-      setLastPage(data.meta.last_page);
-      setPage(1);
+      setMonths(loaded);
+      // The first month opens on its own: the current month for past readings
+      // (newest first) and the next month with readings for upcoming ones.
+      const first = loaded[0]?.month;
+      setExpanded(first ? new Set([first]) : new Set());
       hasLoadedRef.current = true;
+      if (first) loadMonthDays(first, requestScope);
     } catch {
       if (scopeRef.current === requestScope) setError('No se pudieron cargar las lecturas.');
     } finally {
       if (scopeRef.current === requestScope) setIsLoading(false);
     }
-  }, [scope]);
+  }, [scope, loadMonthDays]);
 
   // Runs on mount and whenever the scope (Anteriores / Próximas) changes.
   useEffect(() => { init(); }, [init]);
 
-  // Coming back from a day: refresh every page already on screen, so answered
-  // counts update and the list keeps its length and scroll position. A failed
+  // Coming back from a day, or pulling down: refresh the month summaries and
+  // the days of every open month, keeping which months are open. A failed
   // refresh leaves the list as it was.
-  const refreshLoadedPages = useCallback(async () => {
+  const refresh = useCallback(async () => {
     if (!hasLoadedRef.current) return;
     const requestScope = scopeRef.current;
-    const pages = Array.from({ length: pageRef.current }, (_, i) => i + 1);
+    const open = Array.from(expandedRef.current);
     try {
-      const results = await Promise.all(pages.map((p) => getReadings(p, requestScope)));
+      const [loaded, ...openDays] = await Promise.all([
+        getReadingMonths(requestScope),
+        ...open.map((month) => getReadingsForMonth(month, requestScope)),
+      ]);
       if (scopeRef.current !== requestScope) return;
-      setDays(mergeDays(...results.map((r) => r.data)));
-      setLastPage(results[0].meta.last_page);
+      setMonths(loaded as ReadingMonth[]);
+      setDaysByMonth((prev) => {
+        const next = { ...prev };
+        open.forEach((month, i) => { next[month] = openDays[i] as Day[]; });
+        return next;
+      });
     } catch {
       // Keep what is already on screen.
     }
@@ -137,62 +176,81 @@ export default function ReadingsScreen({ navigation }: Props) {
 
   useFocusEffect(
     useCallback(() => {
-      refreshLoadedPages();
-    }, [refreshLoadedPages])
+      refresh();
+    }, [refresh])
   );
 
   const pullToRefresh = async () => {
     setIsRefreshing(true);
-    await refreshLoadedPages();
+    await refresh();
     setIsRefreshing(false);
   };
 
-  const fetchNextPage = async () => {
-    if (fetchingMoreRef.current) return;
-    const requestScope = scopeRef.current;
-    const nextPage = pageRef.current + 1;
-    fetchingMoreRef.current = true;
-    setIsFetchingMore(true);
-    setLoadMoreFailed(false);
-    try {
-      const data = await getReadings(nextPage, requestScope);
-      if (scopeRef.current !== requestScope) return;
-      setDays((prev) => mergeDays(prev, data.data));
-      setLastPage(data.meta.last_page);
-      // Only advance once the page is on screen; a failed page is retried, not skipped.
-      setPage(nextPage);
-    } catch {
-      if (scopeRef.current === requestScope) setLoadMoreFailed(true);
-    } finally {
-      fetchingMoreRef.current = false;
-      setIsFetchingMore(false);
+  const toggleMonth = (month: string) => {
+    const opening = !expanded.has(month);
+    setIn(setExpanded, month, opening);
+    if (opening && !daysByMonth[month] && !loadingMonths.has(month)) {
+      loadMonthDays(month, scope);
     }
   };
 
-  const loadMore = () => {
-    // After a failure, wait for the user to tap "Reintentar" instead of
-    // retrying on every scroll event.
-    if (loadMoreFailed || page >= lastPage) return;
-    fetchNextPage();
-  };
-
-  const sections = useMemo(() => groupDaysByMonth(days), [days]);
+  const upcoming = scope === 'upcoming';
+  const sections = useMemo<MonthSectionData[]>(
+    () =>
+      months.map((month) => ({
+        key: month.month,
+        month,
+        data: expanded.has(month.month) ? daysByMonth[month.month] ?? [] : [],
+      })),
+    [months, expanded, daysByMonth]
+  );
 
   const segments: { value: ReadingsScope; label: string }[] = [
     { value: 'past', label: 'Anteriores' },
     { value: 'upcoming', label: 'Próximas' },
   ];
 
-  const renderFooter = () => {
-    if (isFetchingMore) return <ActivityIndicator color={colors.gold} style={styles.footer} />;
-    if (loadMoreFailed) {
+  const renderMonthHeader = (section: MonthSectionData) => {
+    const { month } = section;
+    const isOpen = expanded.has(month.month);
+    const title = monthTitle(month.month);
+    const summary = monthSummary(month.days_count, month.completed_count, upcoming);
+
+    return (
+      <Pressable
+        onPress={() => toggleMonth(month.month)}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}, ${summary}`}
+        accessibilityState={{ expanded: isOpen }}
+        style={({ pressed }) => [
+          styles.monthHeader,
+          { backgroundColor: colors.background },
+          pressed && styles.monthHeaderPressed,
+        ]}
+      >
+        <View style={styles.monthText}>
+          <Text style={[styles.monthTitle, { color: colors.textPrimary }]}>{title}</Text>
+          <Text style={[styles.monthSummary, { color: colors.textMuted }]}>{summary}</Text>
+        </View>
+        <Icon name={isOpen ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textMuted} />
+      </Pressable>
+    );
+  };
+
+  const renderMonthFooter = (section: MonthSectionData) => {
+    const month = section.month.month;
+    if (!expanded.has(month)) return null;
+    if (loadingMonths.has(month) && !daysByMonth[month]) {
+      return <ActivityIndicator color={colors.gold} style={styles.monthLoading} />;
+    }
+    if (failedMonths.has(month) && !daysByMonth[month]) {
       return (
-        <View style={styles.footerError}>
-          <Text style={[styles.footerErrorText, { color: colors.textMuted }]}>
-            No se pudieron cargar más lecturas.
+        <View style={styles.monthError}>
+          <Text style={[styles.monthErrorText, { color: colors.textMuted }]}>
+            No se pudieron cargar los días de este mes.
           </Text>
           <TouchableOpacity
-            onPress={fetchNextPage}
+            onPress={() => loadMonthDays(month, scope)}
             accessibilityRole="button"
             style={styles.retryButton}
           >
@@ -213,8 +271,8 @@ export default function ReadingsScreen({ navigation }: Props) {
       );
     }
     if (error) return <ErrorState message={error} onRetry={init} />;
-    if (days.length === 0) {
-      return scope === 'upcoming' ? (
+    if (months.length === 0) {
+      return upcoming ? (
         <EmptyState icon="check-circle" message="No hay próximas lecturas" detail="Ya estás al día con el plan" />
       ) : (
         <EmptyState icon="calendar" message="Sin lecturas disponibles" detail="Vuelve más tarde" />
@@ -225,8 +283,6 @@ export default function ReadingsScreen({ navigation }: Props) {
         sections={sections}
         keyExtractor={(d) => String(d.id)}
         contentContainerStyle={styles.list}
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.3}
         showsVerticalScrollIndicator={false}
         stickySectionHeadersEnabled
         refreshing={isRefreshing}
@@ -234,15 +290,8 @@ export default function ReadingsScreen({ navigation }: Props) {
         ListHeaderComponent={
           <Text style={[styles.header, { color: colors.textMuted }]}>Toca un día para leer o responder</Text>
         }
-        renderSectionHeader={({ section }) => (
-          <Text
-            accessibilityRole="header"
-            style={[styles.monthHeader, { color: colors.textPrimary, backgroundColor: colors.background }]}
-          >
-            {section.title}
-          </Text>
-        )}
-        ListFooterComponent={renderFooter()}
+        renderSectionHeader={({ section }) => renderMonthHeader(section)}
+        renderSectionFooter={({ section }) => renderMonthFooter(section)}
         renderItem={({ item, index }) => (
           <DayCard
             day={item}
@@ -306,17 +355,27 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
-  footer: { marginVertical: 16 },
-  footerError: { alignItems: 'center', paddingVertical: 16 },
-  footerErrorText: { fontSize: 15 },
   retryButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
   retryText: { fontSize: 15, fontWeight: '600' },
   monthHeader: {
-    fontSize: 15,
-    fontWeight: '600',
-    paddingTop: 12,
-    paddingBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 56,
+    paddingVertical: 10,
   },
+  monthHeaderPressed: { opacity: 0.7 },
+  monthText: { flex: 1 },
+  monthTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  monthSummary: {
+    fontSize: 13,
+    marginTop: 2,
+  },
+  monthLoading: { marginVertical: 16 },
+  monthError: { alignItems: 'center', paddingVertical: 12 },
+  monthErrorText: { fontSize: 15 },
   header: {
     fontSize: 13,
     fontWeight: '500',

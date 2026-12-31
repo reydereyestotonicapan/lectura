@@ -1,20 +1,18 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { KidsStackParamList } from '../navigation/types';
 import { useTheme, Radii, Spacing, createShadows } from '../theme';
 import Icon from '../components/ui/Icon';
-import { getKidsReading, getKidsReadingDownloadUrl } from '../api/kidsReadings';
-import { isNetworkError } from '../offline/store';
+import { getKidsReading } from '../api/kidsReadings';
 import { KidsReading } from '../types/api';
 import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import AnimatedFade from '../components/ui/AnimatedFade';
-import { showToast } from '../components/ui/feedback';
 
 type Props = NativeStackScreenProps<KidsStackParamList, 'KidsReadingDetail'>;
 
-export default function KidsReadingDetailScreen({ route }: Props) {
+export default function KidsReadingDetailScreen({ route, navigation }: Props) {
   const { id } = route.params;
   const { colors, isDark } = useTheme();
   const shadows = createShadows(isDark);
@@ -22,7 +20,6 @@ export default function KidsReadingDetailScreen({ route }: Props) {
   const [reading, setReading] = useState<KidsReading | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isDownloading, setIsDownloading] = useState(false);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -45,24 +42,9 @@ export default function KidsReadingDetailScreen({ route }: Props) {
     load();
   }, [load]);
 
-  const handleDownloadPdf = async () => {
+  const openWorksheet = () => {
     if (!reading) return;
-
-    setIsDownloading(true);
-    try {
-      const url = await getKidsReadingDownloadUrl(reading.id);
-      await Linking.openURL(url);
-    } catch (err: any) {
-      if (err.response?.status === 404) {
-        showToast('El archivo PDF no está disponible.', { icon: 'alert-circle' });
-      } else if (isNetworkError(err)) {
-        showToast('Sin conexión. Necesitas internet para descargar el PDF.', { icon: 'wifi-off' });
-      } else {
-        showToast('No se pudo descargar el PDF. Inténtalo de nuevo.', { icon: 'alert-circle' });
-      }
-    } finally {
-      setIsDownloading(false);
-    }
+    navigation.navigate('KidsPdfViewer', { id: reading.id, title: reading.title });
   };
 
   if (isLoading) return <LoadingState />;
@@ -107,20 +89,18 @@ export default function KidsReadingDetailScreen({ route }: Props) {
         </View>
       </AnimatedFade>
 
-      {/* PDF Download button */}
+      {/* Worksheet */}
       {reading.has_pdf && (
         <AnimatedFade delay={160} style={styles.downloadWrap}>
           <TouchableOpacity
             style={[styles.downloadBtn]}
-            onPress={handleDownloadPdf}
-            disabled={isDownloading}
+            onPress={openWorksheet}
             activeOpacity={0.88}
+            accessibilityRole="button"
           >
-            <View style={[styles.downloadGradient, { backgroundColor: isDownloading ? colors.textDisabled : colors.primary }]}>
-              <Icon name="download" size={18} color={colors.textInverse} />
-              <Text style={[styles.downloadText, { color: colors.textInverse }]}>
-                {isDownloading ? 'Abriendo...' : 'Descargar PDF'}
-              </Text>
+            <View style={[styles.downloadGradient, { backgroundColor: colors.primary }]}>
+              <Icon name="file-text" size={18} color={colors.textInverse} />
+              <Text style={[styles.downloadText, { color: colors.textInverse }]}>Ver hoja de trabajo</Text>
             </View>
           </TouchableOpacity>
           <Text style={[styles.downloadHint, { color: colors.textMuted }]}>

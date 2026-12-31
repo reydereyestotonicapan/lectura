@@ -31,6 +31,7 @@ export type AccountStackParamList = {
 export type KidsStackParamList = {
   KidsReadings: undefined;
   KidsReadingDetail: { id: number };
+  KidsPdfViewer: { id: number; title: string };
 };
 
 export type AppTabsParamList = {

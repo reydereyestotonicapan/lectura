@@ -218,10 +218,12 @@ export default function DayReadingBody({
         )}
       </AnimatedFade>
 
-      {/* Quiz CTA */}
+      {/* Quiz CTA. Each state has its own key: moving between days with the
+          arrows swaps one for the other, and Android left the reused view blank. */}
       <AnimatedFade delay={240} style={styles.ctaWrap}>
         {alreadyAnswered ? (
           <TouchableOpacity
+            key="results"
             style={[styles.completedCard, { backgroundColor: colors.successBg, borderColor: colors.successBorder }]}
             onPress={onViewResults}
             activeOpacity={0.8}
@@ -235,7 +237,13 @@ export default function DayReadingBody({
             <Icon name="chevron-right" size={18} color={colors.success} />
           </TouchableOpacity>
         ) : totalQuestions > 0 ? (
-          <TouchableOpacity style={[styles.quizCta]} onPress={onOpenQuiz} activeOpacity={0.88}>
+          <TouchableOpacity
+            key="quiz"
+            style={[styles.quizCta]}
+            onPress={onOpenQuiz}
+            activeOpacity={0.88}
+            accessibilityLabel={`Responder preguntas (${totalQuestions})`}
+          >
             <View style={[styles.quizCtaGradient, { backgroundColor: colors.primary }]}>
               <Text style={[styles.quizCtaText, { color: colors.textInverse }]}>Responder preguntas</Text>
               <View style={styles.quizCtaRight}>

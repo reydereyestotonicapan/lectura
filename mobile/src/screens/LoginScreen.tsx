@@ -5,23 +5,28 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   TextInput,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
   Image,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StackScreenProps } from '@react-navigation/stack';
 import { GoogleAuthProvider, OAuthProvider, signInWithCredential } from 'firebase/auth';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { generateNonce } from '../utils/generateNonce';
 import { useAuth } from '../auth/AuthContext';
-import { useTheme, Radii, createShadows } from '../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme, Radii } from '../theme';
+import Icon from '../components/ui/Icon';
+import { AuthField, FormError } from '../components/AuthField';
 import { emailLogin, firebaseLogin } from '../api/auth';
 import { firebaseAuth } from '../firebase';
 import { AuthStackParamList } from '../navigation/types';
+import { openSupportChat, SUPPORT_LABEL } from '../services/support';
+import { showToast } from '../components/ui/feedback';
+
+const APPLE_ERROR_MESSAGE = 'No se pudo iniciar sesión con Apple. Inténtalo de nuevo.';
 
 type Props = StackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -39,16 +44,51 @@ try {
   // Running in Expo Go
 }
 
+function Divider({ label }: { label: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.divider}>
+      <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+      <Text style={[styles.dividerText, { color: colors.textMuted }]}>{label}</Text>
+      <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+    </View>
+  );
+}
+
+// Light-theme button colors from Google's sign-in branding guidelines.
+const GOOGLE_BUTTON_FILL = '#FFFFFF';
+const GOOGLE_BUTTON_STROKE = '#747775';
+const GOOGLE_BUTTON_TEXT = '#1F1F1F';
+const GOOGLE_LOGO_SIZE = 20;
+
+/**
+ * Google sign-in button with the official "G" from Google's brand assets
+ * (assets/google-g.png). The SDK's own button crashes on the new architecture.
+ */
+function GoogleSignInButton({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
+  return (
+    <TouchableOpacity
+      style={[styles.googleBtn, disabled && styles.btnDisabled]}
+      onPress={onPress}
+      disabled={disabled}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityLabel="Continuar con Google"
+    >
+      <Image source={require('../../assets/google-g.png')} style={styles.googleLogo} accessible={false} />
+      <Text style={styles.googleText}>Continuar con Google</Text>
+    </TouchableOpacity>
+  );
+}
+
 export default function LoginScreen({ navigation }: Props) {
-  const { colors, gradients, isDark } = useTheme();
-  const shadows = createShadows(isDark);
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const { signIn, enterGuestMode } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [emailFocused, setEmailFocused] = useState(false);
-  const [passwordFocused, setPasswordFocused] = useState(false);
   const [appleAvailable, setAppleAvailable] = useState(false);
   const passwordRef = useRef<TextInput>(null);
 
@@ -58,7 +98,7 @@ export default function LoginScreen({ navigation }: Props) {
 
   const handleEmailLogin = async () => {
     if (!email.trim() || !password.trim()) {
-      setError('Por favor ingresa tu correo y contraseña');
+      setError('Escribe tu correo y tu contraseña.');
       return;
     }
     setIsLoading(true);
@@ -77,7 +117,7 @@ export default function LoginScreen({ navigation }: Props) {
 
   const handleGoogleSignIn = async () => {
     if (!GoogleSignin) {
-      Alert.alert('No disponible', 'Google Sign-In requiere un build de desarrollo.');
+      showToast('Google Sign-In requiere un build de desarrollo.', { icon: 'alert-circle' });
       return;
     }
     setIsLoading(true);
@@ -93,7 +133,7 @@ export default function LoginScreen({ navigation }: Props) {
       await signIn(token, user);
     } catch (err: any) {
       if (err.code !== statusCodes.SIGN_IN_CANCELLED) {
-        Alert.alert('Error', 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.');
+        showToast('No se pudo iniciar sesión con Google. Inténtalo de nuevo.', { icon: 'alert-circle' });
       }
     } finally {
       setIsLoading(false);
@@ -114,7 +154,7 @@ export default function LoginScreen({ navigation }: Props) {
       });
 
       if (!appleCredential.identityToken) {
-        Alert.alert('Error', 'No se pudo iniciar sesión con Apple. Inténtalo de nuevo.');
+        showToast(APPLE_ERROR_MESSAGE, { icon: 'alert-circle' });
         return;
       }
 
@@ -131,7 +171,7 @@ export default function LoginScreen({ navigation }: Props) {
       if (err.code === 'ERR_REQUEST_CANCELED') {
         return;
       }
-      Alert.alert('Error', 'No se pudo iniciar sesión con Apple. Inténtalo de nuevo.');
+      showToast(APPLE_ERROR_MESSAGE, { icon: 'alert-circle' });
     } finally {
       setIsLoading(false);
     }
@@ -139,7 +179,7 @@ export default function LoginScreen({ navigation }: Props) {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.root, { backgroundColor: colors.goldDeep }]}
+      style={[styles.root, { paddingTop: insets.top, backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       enabled={Platform.OS === 'ios'}
     >
@@ -151,130 +191,46 @@ export default function LoginScreen({ navigation }: Props) {
       >
 
         {/* Hero gradient section */}
-        <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <View style={[styles.hero, { backgroundColor: colors.background }]}>
           <Image
             source={require('../../assets/app-icon.png')}
             style={styles.heroIcon}
             resizeMode="contain"
+            accessible={false}
           />
-          <Text style={styles.heroTitle}>gRafé</Text>
+          <Text style={[styles.heroTitle, { color: colors.textPrimary }]}>gRafé</Text>
           <View style={styles.verseCard}>
-            <Text style={styles.verseText}>
+            <Text style={[styles.verseText, { color: colors.textSecondary }]}>
               "Toda la Escritura es inspirada por Dios, y útil para enseñar, para redargüir, para corregir, para instruir en justicia."
             </Text>
-            <Text style={styles.verseRef}>— 2 Timoteo 3:16</Text>
+            <Text style={[styles.verseRef, { color: colors.textMuted }]}>2 Timoteo 3:16</Text>
           </View>
-        </LinearGradient>
+        </View>
 
-        {/* Form sheet */}
+        {/* Options, easiest first: look around, one-tap account, then email */}
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
-          <Text style={[styles.sheetTitle, { color: colors.textPrimary }]}>Iniciar sesión</Text>
-
-          {/* Email input */}
-          <View style={[styles.inputWrap, { backgroundColor: colors.surface, borderColor: emailFocused ? colors.gold : colors.border }, emailFocused && shadows.xs]}>
-            <TextInput
-              style={[styles.input, { color: colors.textPrimary }]}
-              placeholder="Correo electrónico"
-              placeholderTextColor={colors.textDisabled}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="next"
-              blurOnSubmit={false}
-              onSubmitEditing={() => passwordRef.current?.focus()}
-              value={email}
-              onChangeText={setEmail}
-              onFocus={() => setEmailFocused(true)}
-              onBlur={() => setEmailFocused(false)}
-            />
-          </View>
-
-          {/* Password input */}
-          <View style={[styles.inputWrap, { backgroundColor: colors.surface, borderColor: passwordFocused ? colors.gold : colors.border }, passwordFocused && shadows.xs]}>
-            <TextInput
-              ref={passwordRef}
-              style={[styles.input, { color: colors.textPrimary }]}
-              placeholder="Contraseña"
-              placeholderTextColor={colors.textDisabled}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="done"
-              onSubmitEditing={handleEmailLogin}
-              value={password}
-              onChangeText={setPassword}
-              onFocus={() => setPasswordFocused(true)}
-              onBlur={() => setPasswordFocused(false)}
-            />
-          </View>
-
-          {/* Forgot password */}
+          {/* Guest: for people who just want to see the app */}
           <TouchableOpacity
-            style={styles.forgotWrap}
-            onPress={() => navigation.navigate('ForgotPassword')}
-            activeOpacity={0.7}
+            style={[styles.guestBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            onPress={enterGuestMode}
+            activeOpacity={0.8}
+            accessibilityRole="button"
           >
-            <Text style={[styles.forgotText, { color: colors.primary }]}>¿Ha olvidado su contraseña?</Text>
-          </TouchableOpacity>
-
-          {error ? (
-            <View style={[styles.errorBadge, { backgroundColor: colors.errorBg, borderColor: colors.errorBorder }]}>
-              <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
+            <View style={styles.guestLeft}>
+              <Icon name="eye" color={colors.textSecondary} />
+              <View style={styles.guestBody}>
+                <Text style={[styles.guestTitle, { color: colors.primary }]}>Explorar como invitado</Text>
+                <Text style={[styles.guestSub, { color: colors.textMuted }]}>Lectura de hoy y para niños · Sin cuenta</Text>
+              </View>
             </View>
-          ) : null}
-
-          {/* Primary login button */}
-          <TouchableOpacity
-            style={[styles.primaryBtn, shadows.gold, isLoading && styles.btnDisabled]}
-            onPress={handleEmailLogin}
-            disabled={isLoading}
-            activeOpacity={0.88}
-          >
-            <LinearGradient
-              colors={isLoading ? [colors.textDisabled, colors.borderMed] : gradients.gold}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.primaryGradient}
-            >
-              {isLoading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.primaryText}>Iniciar sesión</Text>
-              )}
-            </LinearGradient>
+            <Icon name="chevron-right" size={16} color={colors.textMuted} />
           </TouchableOpacity>
 
-          {/* Create account link */}
-          <TouchableOpacity
-            style={styles.registerWrap}
-            onPress={() => navigation.navigate('Register')}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.registerText, { color: colors.textMuted }]}>
-              ¿No tienes cuenta?{' '}
-              <Text style={{ color: colors.primary, fontWeight: '700' }}>Abrir una cuenta</Text>
-            </Text>
-          </TouchableOpacity>
+          <Divider label="o entra con tu cuenta" />
 
-          {/* Divider */}
-          <View style={styles.divider}>
-            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-            <Text style={[styles.dividerText, { color: colors.textDisabled }]}>o continúa con</Text>
-            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-          </View>
+          {/* Official Google and Apple buttons */}
+          <GoogleSignInButton onPress={handleGoogleSignIn} disabled={isLoading} />
 
-          {/* Google */}
-          <TouchableOpacity
-            style={[styles.googleBtn, { backgroundColor: colors.surface, borderColor: colors.border }, shadows.xs, isLoading && styles.btnDisabled]}
-            onPress={handleGoogleSignIn}
-            disabled={isLoading}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.googleIcon}>G</Text>
-            <Text style={[styles.googleText, { color: colors.textPrimary }]}>Continuar con Google</Text>
-          </TouchableOpacity>
-
-          {/* Apple */}
           {appleAvailable && (
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
@@ -285,17 +241,85 @@ export default function LoginScreen({ navigation }: Props) {
             />
           )}
 
-          {/* Guest option */}
-          <View style={[styles.guestSep, { backgroundColor: colors.border }]} />
-          <TouchableOpacity style={[styles.guestBtn, { backgroundColor: colors.goldFaint, borderColor: colors.goldLight }]} onPress={enterGuestMode} activeOpacity={0.8}>
-            <View style={styles.guestLeft}>
-              <Text style={styles.guestIcon}>👁</Text>
-              <View>
-                <Text style={[styles.guestTitle, { color: colors.primary }]}>Explorar como invitado</Text>
-                <Text style={[styles.guestSub, { color: colors.textMuted }]}>Ve la lectura y preguntas de hoy · Sin cuenta</Text>
-              </View>
+          <Divider label="o con tu correo" />
+
+          <AuthField
+            label="Correo electrónico"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
+            returnKeyType="next"
+            blurOnSubmit={false}
+            onSubmitEditing={() => passwordRef.current?.focus()}
+            value={email}
+            onChangeText={setEmail}
+          />
+
+          <AuthField
+            ref={passwordRef}
+            label="Contraseña"
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="current-password"
+            textContentType="password"
+            returnKeyType="done"
+            onSubmitEditing={handleEmailLogin}
+            value={password}
+            onChangeText={setPassword}
+          />
+
+          <TouchableOpacity
+            style={styles.forgotWrap}
+            onPress={() => navigation.navigate('ForgotPassword')}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.forgotText, { color: colors.primary }]}>¿Olvidaste tu contraseña?</Text>
+          </TouchableOpacity>
+
+          <FormError message={error} />
+
+          <TouchableOpacity
+            style={[styles.primaryBtn, isLoading && styles.btnDisabled]}
+            onPress={handleEmailLogin}
+            disabled={isLoading}
+            activeOpacity={0.88}
+            accessibilityRole="button"
+          >
+            <View style={[styles.primaryGradient, { backgroundColor: isLoading ? colors.textDisabled : colors.primary }]}>
+              {isLoading ? (
+                <ActivityIndicator color={colors.textInverse} />
+              ) : (
+                <Text style={[styles.primaryText, { color: colors.textInverse }]}>Iniciar sesión</Text>
+              )}
             </View>
-            <Text style={[styles.guestArrow, { color: colors.primary }]}>›</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.registerWrap}
+            onPress={() => navigation.navigate('Register')}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.registerText, { color: colors.textMuted }]}>
+              ¿No tienes cuenta?{' '}
+              <Text style={{ color: colors.primary, fontWeight: '500' }}>Crear cuenta</Text>
+            </Text>
+          </TouchableOpacity>
+
+          {/* Help for users who can't sign in */}
+          <TouchableOpacity
+            style={styles.supportLink}
+            onPress={() => openSupportChat()}
+            accessibilityRole="button"
+            accessibilityLabel={SUPPORT_LABEL}
+          >
+            <Text style={[styles.supportText, { color: colors.textMuted }]}>
+              ¿Necesitas ayuda? <Text style={{ color: colors.primary, fontWeight: '500' }}>Escríbenos por WhatsApp</Text>
+            </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -312,99 +336,61 @@ const styles = StyleSheet.create({
   // Hero
   hero: {
     alignItems: 'center',
-    paddingTop: 64,
-    paddingBottom: 44,
+    paddingTop: 40,
+    paddingBottom: 32,
     paddingHorizontal: 32,
   },
   heroIcon: {
-    width: 80,
-    height: 80,
+    width: 64,
+    height: 64,
     marginBottom: 12,
-    borderRadius: 20,
+    borderRadius: 16,
   },
   heroTitle: {
-    fontSize: 42,
-    fontWeight: '900',
-    color: '#FFFCF0',
-    marginBottom: 24,
-    letterSpacing: -1,
+    fontSize: 28,
+    fontWeight: '500',
+    marginBottom: 20,
   },
   verseCard: {
-    backgroundColor: 'rgba(255,252,240,0.12)',
-    borderRadius: Radii.lg,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255,252,240,0.2)',
     maxWidth: 300,
   },
   verseText: {
-    fontSize: 14,
-    color: 'rgba(255,252,240,0.9)',
+    fontSize: 15,
     textAlign: 'center',
-    lineHeight: 22,
-    fontStyle: 'italic',
+    lineHeight: 24,
   },
   verseRef: {
-    fontSize: 12,
-    color: 'rgba(255,252,240,0.6)',
+    fontSize: 13,
     marginTop: 8,
     textAlign: 'center',
-    fontStyle: 'italic',
   },
 
   // Sheet
   sheet: {
     flex: 1,
-    borderTopLeftRadius: 36,
-    borderTopRightRadius: 36,
-    padding: 28,
-    paddingTop: 32,
-  },
-  sheetTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    marginBottom: 24,
-    letterSpacing: -0.4,
-  },
-
-  // Inputs
-  inputWrap: {
-    borderWidth: 1.5,
-    borderRadius: Radii.lg,
-    marginBottom: 12,
-  },
-  input: {
-    paddingHorizontal: 16,
-    paddingVertical: 15,
-    fontSize: 16,
-  },
-  errorBadge: {
-    borderRadius: Radii.md,
-    padding: 12,
-    marginBottom: 12,
-    borderWidth: 1,
-  },
-  errorText: {
-    fontSize: 14,
-    textAlign: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    paddingBottom: 32,
   },
 
   // Forgot / Register links
   forgotWrap: {
     alignSelf: 'flex-end',
-    marginBottom: 4,
-    paddingVertical: 4,
+    minHeight: 44,
+    justifyContent: 'center',
+    marginTop: -8,
+    marginBottom: 8,
   },
   forgotText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
   },
   registerWrap: {
     alignItems: 'center',
     paddingVertical: 12,
   },
   registerText: {
-    fontSize: 14,
+    fontSize: 15,
   },
 
   // Primary button
@@ -414,15 +400,13 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   primaryGradient: {
-    paddingVertical: 17,
+    paddingVertical: 16,
     alignItems: 'center',
     borderRadius: Radii.lg,
   },
   primaryText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.2,
+    fontSize: 17,
+    fontWeight: '600',
   },
   btnDisabled: { opacity: 0.6 },
 
@@ -438,38 +422,39 @@ const styles = StyleSheet.create({
 
   // Google
   googleBtn: {
-    borderWidth: 1.5,
-    paddingVertical: 15,
+    borderWidth: 1,
+    borderColor: GOOGLE_BUTTON_STROKE,
+    backgroundColor: GOOGLE_BUTTON_FILL,
+    paddingVertical: 14,
     borderRadius: Radii.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
+    gap: 12,
   },
-  googleIcon: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#4285F4',
+  googleLogo: {
+    width: GOOGLE_LOGO_SIZE,
+    height: GOOGLE_LOGO_SIZE,
   },
   googleText: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '500',
+    color: GOOGLE_BUTTON_TEXT,
   },
 
   // Apple
   appleBtn: {
     width: '100%',
-    height: 50,
+    height: 48,
     marginTop: 12,
   },
 
   // Guest
-  guestSep: { height: 1, marginVertical: 20 },
   guestBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: Radii.xl,
+    borderRadius: Radii.lg,
     padding: 16,
     borderWidth: 1,
   },
@@ -479,8 +464,9 @@ const styles = StyleSheet.create({
     gap: 12,
     flex: 1,
   },
-  guestIcon: { fontSize: 22 },
-  guestTitle: { fontSize: 15, fontWeight: '700' },
-  guestSub: { fontSize: 12, marginTop: 2 },
-  guestArrow: { fontSize: 24, fontWeight: '300' },
+  guestBody: { flex: 1 },
+  guestTitle: { fontSize: 15, fontWeight: '500' },
+  guestSub: { fontSize: 13, marginTop: 4 },
+  supportLink: { alignItems: 'center', paddingVertical: 16, marginTop: 4 },
+  supportText: { fontSize: 15, textAlign: 'center' },
 });

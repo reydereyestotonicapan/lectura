@@ -1,0 +1,6 @@
+export const GUATEMALA_TIME_ZONE = 'America/Guatemala';
+export const GUATEMALA_UTC_OFFSET_HOURS = -6;
+
+export const MILLISECONDS_PER_MINUTE = 60 * 1000;
+export const MILLISECONDS_PER_HOUR = 60 * MILLISECONDS_PER_MINUTE;
+export const MILLISECONDS_PER_SECOND = 1000;

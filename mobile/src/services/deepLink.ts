@@ -68,6 +68,38 @@ export function getBibleGatewayUrl(
   return `https://www.biblegateway.com/passage/?search=${search}&version=TLA`;
 }
 
+export interface PassageRef {
+  book: string;
+  chapter: number;
+  verseStart?: number | null;
+  verseEnd?: number | null;
+}
+
+/**
+ * Generates one BibleGateway URL that shows several passages on a single page,
+ * joining the references with "; " (BibleGateway's multi-passage separator).
+ * e.g. ...?search=Salmos%201%3B%20Salmos%202%3B%20Proverbios%201&version=TLA
+ *
+ * YouVersion deep links only open one chapter at a time, so "read all" always
+ * goes through BibleGateway.
+ */
+export function getBibleGatewayMultiUrl(passages: PassageRef[]): string {
+  const search = encodeURIComponent(
+    passages
+      .map((p) => `${p.book} ${p.chapter}${verseSuffix(':', p.verseStart, p.verseEnd)}`)
+      .join('; ')
+  );
+  return `https://www.biblegateway.com/passage/?search=${search}&version=TLA`;
+}
+
+/**
+ * Opens all the given passages on a single BibleGateway page.
+ */
+export async function openAllChapters(passages: PassageRef[]): Promise<void> {
+  if (passages.length === 0) return;
+  await Linking.openURL(getBibleGatewayMultiUrl(passages));
+}
+
 /**
  * Checks if the YouVersion app is installed and can be opened.
  *

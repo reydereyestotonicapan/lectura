@@ -1,6 +1,7 @@
-import React, { useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Animated } from 'react-native';
-import { useTheme, Radii, createShadows } from '../theme';
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { useTheme, Radii, palette } from '../theme';
+import Icon from './ui/Icon';
 import { ChapterWithProgress } from '../types/chapter';
 
 interface Props {
@@ -11,24 +12,12 @@ interface Props {
   isUpdating?: boolean;
 }
 
+/** One row of the chapter list; the list groups the rows in a single card (see DayReadingBody). */
 export default function ChapterListItem({ chapter, onToggle, onRead, onWatch, isUpdating = false }: Props) {
-  const { colors, isDark } = useTheme();
-  const shadows = createShadows(isDark);
-  const scale = useRef(new Animated.Value(1)).current;
-
-  const pressIn = () =>
-    Animated.spring(scale, { toValue: 0.985, useNativeDriver: true, speed: 60, bounciness: 0 }).start();
-  const pressOut = () =>
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 60, bounciness: 3 }).start();
+  const { colors } = useTheme();
 
   return (
-    <Animated.View style={[
-      styles.card, 
-      { backgroundColor: colors.surface, borderColor: colors.border },
-      chapter.is_read && { backgroundColor: colors.surfaceWarm, borderColor: colors.goldLight },
-      shadows.sm,
-      { transform: [{ scale }] }
-    ]}>
+    <View style={styles.row}>
       {/* Checkbox */}
       <TouchableOpacity
         style={styles.checkWrap}
@@ -42,8 +31,8 @@ export default function ChapterListItem({ chapter, onToggle, onRead, onWatch, is
         {isUpdating ? (
           <ActivityIndicator size="small" color={colors.gold} />
         ) : chapter.is_read ? (
-          <View style={[styles.checkOn, { backgroundColor: colors.gold }, shadows.xs]}>
-            <Text style={styles.checkMark}>✓</Text>
+          <View style={[styles.checkOn, { backgroundColor: colors.gold }]}>
+            <Icon name="check" size={14} color={palette.cream900} />
           </View>
         ) : (
           <View style={[styles.checkOff, { borderColor: colors.borderMed, backgroundColor: colors.background }]} />
@@ -54,9 +43,7 @@ export default function ChapterListItem({ chapter, onToggle, onRead, onWatch, is
       <TouchableOpacity
         style={styles.nameWrap}
         onPress={() => onRead(chapter)}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
-        activeOpacity={1}
+        activeOpacity={0.6}
       >
         <Text 
           style={[
@@ -74,12 +61,12 @@ export default function ChapterListItem({ chapter, onToggle, onRead, onWatch, is
       <View style={styles.actions}>
         {chapter.youtube_link && onWatch ? (
           <TouchableOpacity
-            style={styles.btnWatch}
+            style={[styles.btnWatch, { backgroundColor: colors.surface, borderColor: colors.border }]}
             onPress={() => onWatch(chapter)}
             accessibilityLabel={`Escuchar ${chapter.display_name}`}
             hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           >
-            <Text style={styles.btnWatchText}>▶</Text>
+            <Icon name="play" size={14} color={colors.textSecondary} />
           </TouchableOpacity>
         ) : null}
         <TouchableOpacity
@@ -91,19 +78,16 @@ export default function ChapterListItem({ chapter, onToggle, onRead, onWatch, is
           <Text style={[styles.btnReadText, { color: colors.primary }]}>Leer</Text>
         </TouchableOpacity>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: Radii.lg,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    marginBottom: 10,
-    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
   },
   checkWrap: {
     width: 36,
@@ -115,7 +99,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    borderWidth: 2,
+    borderWidth: 1.5,
   },
   checkOn: {
     width: 24,
@@ -124,18 +108,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  checkMark: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '800',
-  },
   nameWrap: {
     flex: 1,
-    marginHorizontal: 10,
+    marginHorizontal: 8,
   },
   name: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   actions: {
     flexDirection: 'row',
@@ -143,28 +122,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   btnWatch: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#FFF0F0',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#FFCCCC',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  btnWatchText: {
-    fontSize: 13,
-    color: '#CC3333',
-    fontWeight: '700',
-  },
   btnRead: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: Radii.md,
     borderWidth: 1,
   },
   btnReadText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });

@@ -3,8 +3,8 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\RequestPasswordReset;
-use Filament\Http\Middleware\Authenticate;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
+use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -56,10 +56,9 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ])
-            ->brandLogo(asset('images/CROW.svg'))
-            ->favicon(asset('images/favicon.svg'))
+            ->brandLogo(fn (): string => asset('images/CROW.svg'))
+            ->favicon(fn (): string => asset('images/favicon.svg'))
             ->registration()
-            ->passwordReset(RequestPasswordReset::class)
-            ;
+            ->passwordReset(RequestPasswordReset::class);
     }
 }

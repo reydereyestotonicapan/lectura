@@ -169,8 +169,8 @@ export const darkColors: ThemeColors = {
 
   // Borders
   border: palette.charcoal50,
-  borderMed: 'rgba(214, 162, 30, 0.2)',
-  borderStrong: 'rgba(214, 162, 30, 0.35)',
+  borderMed: 'rgba(253, 248, 240, 0.12)',
+  borderStrong: 'rgba(253, 248, 240, 0.2)',
 
   // Brand
   primary: palette.gold,

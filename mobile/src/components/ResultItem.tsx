@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme, Radii, createShadows } from '../theme';
 import { Question, SubmitResult } from '../types/api';
+import Icon from './ui/Icon';
 
 interface Props {
   question: Question;
@@ -20,7 +21,8 @@ export default function ResultItem({ question, result }: Props) {
       {isOpen ? (
         <View>
           <View style={[styles.pendingBadge, { backgroundColor: colors.warningBg, borderColor: colors.warningBorder }]}>
-            <Text style={[styles.pendingText, { color: colors.warning }]}>⏳  Pendiente de revisión</Text>
+            <Icon name="clock" size={14} color={colors.warning} />
+            <Text style={[styles.pendingText, { color: colors.warning }]}>Pendiente de revisión</Text>
           </View>
           <View style={[styles.commentBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <Text style={[styles.commentLabel, { color: colors.textMuted }]}>Tu respuesta</Text>
@@ -80,19 +82,19 @@ export default function ResultItem({ question, result }: Props) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: Radii.xl,
-    padding: 18,
-    marginBottom: 14,
+    padding: 16,
+    marginBottom: 12,
     borderWidth: 1,
     marginHorizontal: 16,
   },
   questionText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     lineHeight: 22,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   answersWrap: {
-    gap: 6,
+    gap: 4,
   },
   answer: {
     borderWidth: 1.5,
@@ -100,20 +102,23 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   answerText: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 20,
   },
   pendingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: Radii.md,
     alignSelf: 'flex-start',
     marginBottom: 12,
   },
   pendingText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   commentBox: {
     borderRadius: Radii.md,
@@ -121,14 +126,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   commentLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    marginBottom: 6,
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   commentText: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 21,
   },
 });

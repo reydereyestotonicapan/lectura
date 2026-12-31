@@ -30,39 +30,40 @@ export const Radii = {
 // Shadow factory - call with isDark to get appropriate shadows
 export const createShadows = (isDark: boolean) => ({
   xs: {
-    shadowColor: isDark ? '#000' : '#895301',
-    shadowOpacity: isDark ? 0.3 : 0.06,
+    shadowColor: '#1C1410',
+    shadowOpacity: isDark ? 0.3 : 0.05,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
   sm: {
-    shadowColor: isDark ? '#000' : '#895301',
-    shadowOpacity: isDark ? 0.4 : 0.09,
+    shadowColor: '#1C1410',
+    shadowOpacity: isDark ? 0.4 : 0.06,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
   md: {
-    shadowColor: isDark ? '#000' : '#895301',
-    shadowOpacity: isDark ? 0.5 : 0.13,
+    shadowColor: '#1C1410',
+    shadowOpacity: isDark ? 0.5 : 0.08,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 4 },
     elevation: 4,
   },
   lg: {
-    shadowColor: isDark ? '#000' : '#895301',
-    shadowOpacity: isDark ? 0.6 : 0.18,
+    shadowColor: '#1C1410',
+    shadowOpacity: isDark ? 0.6 : 0.1,
     shadowRadius: 28,
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   },
+  // Deprecated: buttons no longer glow. Kept as a quiet neutral shadow so old call sites stay valid.
   gold: {
-    shadowColor: '#D6A21E',
-    shadowOpacity: isDark ? 0.5 : 0.35,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    shadowColor: '#1C1410',
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 0,
   },
 });
 

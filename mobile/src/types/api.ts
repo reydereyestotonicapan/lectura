@@ -31,7 +31,9 @@ export interface SubmitResult {
 
 export interface SubmitResponse {
   score: number;
+  /** Multiple-choice questions only; open questions wait for review. */
   total: number;
+  pending?: number;
   results: SubmitResult[];
 }
 
@@ -78,4 +80,38 @@ export interface KidsReading {
 
 export interface KidsReadingDetail extends KidsReading {
   pdf_url: string | null;
+}
+
+export interface Activity {
+  id: number;
+  name: string;
+  place: string;
+  scheduled_at: string;
+  ends_at: string | null;
+  link_url: string | null;
+  image_url: string | null;
+  ministry: { id: number; name: string } | null;
+  is_read: boolean;
+}
+
+export interface UnreadActivitiesSummary {
+  unread_count: number;
+  has_unread: boolean;
+}
+
+export interface ActivityReadResult {
+  id: number;
+  is_read: true;
+  read_at: string;
+}
+
+export interface SupportInfo {
+  /** WhatsApp number in wa.me format (digits with country code), or null if none */
+  whatsapp_number: string | null;
+}
+
+export interface VirtualPrayerStatus {
+  is_open: boolean;
+  meet_url: string | null;
+  message: string;
 }

@@ -8,6 +8,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -97,6 +98,11 @@ class User extends Authenticatable implements FilamentUser
     public function chapterProgress(): HasMany
     {
         return $this->hasMany(UserChapterProgress::class);
+    }
+
+    public function readActivities(): BelongsToMany
+    {
+        return $this->belongsToMany(Activity::class)->withPivot('read_at');
     }
 
     /**

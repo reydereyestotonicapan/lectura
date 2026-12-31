@@ -1,7 +1,11 @@
 import React, { useRef } from 'react';
 import { View, Text, TouchableOpacity, TextInput, StyleSheet, Animated } from 'react-native';
 import { useTheme, Radii, createShadows } from '../theme';
+import Icon from './ui/Icon';
 import { Question } from '../types/api';
+
+// Same limit the API validates (answers.*.comment_user max:1000).
+const OPEN_ANSWER_MAX_LENGTH = 1000;
 
 interface Props {
   question: Question;
@@ -23,7 +27,7 @@ function OptionButton({ answer, selected, onSelect }: {
   const pressIn = () =>
     Animated.spring(scale, { toValue: 0.975, useNativeDriver: true, speed: 60, bounciness: 0 }).start();
   const pressOut = () =>
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 40, bounciness: 0 }).start();
 
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
@@ -37,6 +41,9 @@ function OptionButton({ answer, selected, onSelect }: {
         onPressIn={pressIn}
         onPressOut={pressOut}
         activeOpacity={1}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: selected }}
+        accessibilityLabel={answer.description}
       >
         <View style={[
           styles.optionDot, 
@@ -48,7 +55,7 @@ function OptionButton({ answer, selected, onSelect }: {
         <Text style={[
           styles.optionText, 
           { color: colors.textSecondary },
-          selected && { color: colors.primary, fontWeight: '600' }
+          selected && { color: colors.primary, fontWeight: '500' }
         ]}>
           {answer.description}
         </Text>
@@ -72,7 +79,7 @@ export default function QuestionCard({
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, shadows.sm]}>
       {questionIndex !== undefined && (
-        <Text style={[styles.index, { color: colors.gold }]}>Pregunta {questionIndex + 1}</Text>
+        <Text style={[styles.index, { color: colors.primary }]}>Pregunta {questionIndex + 1}</Text>
       )}
       <Text style={[styles.questionText, { color: colors.textPrimary }]}>{question.description}</Text>
 
@@ -87,11 +94,13 @@ export default function QuestionCard({
             textAlignVertical="top"
             value={commentText ?? ''}
             onChangeText={onCommentChange}
+            maxLength={OPEN_ANSWER_MAX_LENGTH}
+            accessibilityLabel={question.description}
           />
-          <Text style={[styles.hint, { color: colors.textMuted }]}>✍️  Pregunta abierta — el equipo revisará tu respuesta</Text>
+          <Text style={[styles.hint, { color: colors.textMuted }]}>Pregunta abierta · el equipo revisará tu respuesta</Text>
         </View>
       ) : (
-        <View style={styles.optionsList}>
+        <View style={styles.optionsList} accessibilityRole="radiogroup">
           {question.answers.map((answer) => (
             <OptionButton
               key={answer.id}
@@ -114,15 +123,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   index: {
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    fontSize: 12,
+    fontWeight: '600',
     marginBottom: 8,
   },
   questionText: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    fontWeight: '500',
     lineHeight: 24,
     marginBottom: 16,
   },
@@ -134,7 +141,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1.5,
     borderRadius: Radii.lg,
-    paddingVertical: 14,
+    paddingVertical: 16,
     paddingHorizontal: 16,
     gap: 12,
   },
@@ -147,26 +154,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   optionDotInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   optionText: {
-    fontSize: 14,
+    fontSize: 15,
     flex: 1,
     lineHeight: 20,
   },
   textArea: {
     borderWidth: 1.5,
     borderRadius: Radii.lg,
-    padding: 14,
+    padding: 16,
     fontSize: 15,
     minHeight: 110,
     lineHeight: 22,
   },
   hint: {
     fontSize: 12,
-    marginTop: 10,
-    fontStyle: 'italic',
+    marginTop: 8,
   },
 });

@@ -10,24 +10,32 @@ import {
   Platform,
   Modal,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme, Radii, Spacing, createShadows } from '../theme';
+import Icon from '../components/ui/Icon';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { usePreventRemove } from '@react-navigation/native';
 import { TodayStackParamList } from '../navigation/types';
 import { getQuestions } from '../api/readings';
-import { submitAnswers } from '../api/answers';
+import { submitOrQueueAnswers } from '../api/answers';
 import { Question } from '../types/api';
 import QuestionCard from '../components/QuestionCard';
 import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import AnimatedFade from '../components/ui/AnimatedFade';
 import { useAuth } from '../auth/AuthContext';
+import { showToast } from '../components/ui/feedback';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'Quiz'>;
+type ResultsParams = TodayStackParamList['Results'];
+
+// Questions fade in one after another, but only the first few: past this the
+// last card would wait too long to appear.
+const MAX_STAGGERED_CARDS = 3;
+const STAGGER_MS = 60;
 
 export default function QuizScreen({ route, navigation }: Props) {
-  const { dayId } = route.params;
-  const { colors, gradients, isDark } = useTheme();
+  const { dayId, date } = route.params;
+  const { colors, isDark } = useTheme();
   const shadows = createShadows(isDark);
   const { isGuest, exitGuestMode } = useAuth();
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -38,6 +46,11 @@ export default function QuizScreen({ route, navigation }: Props) {
   const [comments, setComments] = useState<Record<number, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  // Set once the answers are saved; the Results replace runs from an effect so
+  // the leave guard below is already off when the screen is removed.
+  const [submittedResults, setSubmittedResults] = useState<ResultsParams | null>(null);
+  // Answers kept to send later (no connection): leaving needs no confirmation.
+  const [isQueued, setIsQueued] = useState(false);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -63,6 +76,24 @@ export default function QuizScreen({ route, navigation }: Props) {
   }).length;
 
   const canSubmit = questions.length > 0 && answeredCount === questions.length;
+  const firstMissing = questions.findIndex((q) => {
+    const isOpen = q.answers.length === 0;
+    return isOpen ? (comments[q.id]?.trim().length ?? 0) === 0 : selectedAnswers[q.id] === undefined;
+  });
+  const hasDraft =
+    Object.keys(selectedAnswers).length > 0 || Object.values(comments).some((c) => c.trim().length > 0);
+
+  // Leaving (back button, swipe, header arrow) would silently drop the answers.
+  usePreventRemove(hasDraft && submittedResults === null && !isQueued, ({ data }) => {
+    Alert.alert('¿Salir sin enviar?', 'Se perderán las respuestas que marcaste.', [
+      { text: 'Seguir respondiendo', style: 'cancel' },
+      { text: 'Salir', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+    ]);
+  });
+
+  useEffect(() => {
+    if (submittedResults) navigation.replace('Results', submittedResults);
+  }, [submittedResults, navigation]);
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -78,8 +109,18 @@ export default function QuizScreen({ route, navigation }: Props) {
           ? { question_id: q.id, comment_user: comments[q.id] }
           : { question_id: q.id, answer_id: selectedAnswers[q.id] };
       });
-      const response = await submitAnswers(dayId, answers);
-      navigation.replace('Results', {
+      const outcome = await submitOrQueueAnswers(dayId, answers);
+      if (outcome.status === 'queued') {
+        // No connection: the answers are kept and sent when it comes back.
+        setIsQueued(true);
+        showToast('Respuestas guardadas. Se enviarán solas cuando haya conexión, y entonces verás tu resultado.', {
+          icon: 'check-circle',
+        });
+        navigation.goBack();
+        return;
+      }
+      const response = outcome.response;
+      setSubmittedResults({
         dayId,
         score: response.score,
         total: response.total,
@@ -87,7 +128,7 @@ export default function QuizScreen({ route, navigation }: Props) {
         questions,
       });
     } catch {
-      Alert.alert('Error', 'No se pudieron enviar las respuestas. Inténtalo de nuevo.');
+      showToast('No se pudieron enviar las respuestas. Inténtalo de nuevo.', { icon: 'alert-circle' });
     } finally {
       setIsSubmitting(false);
     }
@@ -101,14 +142,18 @@ export default function QuizScreen({ route, navigation }: Props) {
       <View style={[styles.completedContainer, { backgroundColor: colors.background }]}>
         <AnimatedFade style={styles.completedContent}>
           <View style={[styles.completedIconWrap, { backgroundColor: colors.successBg, borderColor: colors.successBorder }]}>
-            <Text style={[styles.completedIcon, { color: colors.success }]}>✓</Text>
+            <Icon name="check" size={32} color={colors.success} />
           </View>
-          <Text style={[styles.completedTitle, { color: colors.textPrimary }]}>¡Ya completaste esto!</Text>
-          <Text style={[styles.completedMsg, { color: colors.textMuted }]}>
-            Ya contestaste las preguntas de este día.
-          </Text>
-          <TouchableOpacity style={[styles.backBtn, { borderColor: colors.primary }]} onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtnText, { color: colors.primary }]}>Volver</Text>
+          <Text style={[styles.completedTitle, { color: colors.textPrimary }]}>Ya completaste este día</Text>
+          <TouchableOpacity
+            style={[styles.resultsBtn, { backgroundColor: colors.primary }]}
+            onPress={() => navigation.replace('DayResults', { dayId, date: date ?? '' })}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.resultsBtnText, { color: colors.textInverse }]}>Ver resultados</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.backLink} onPress={() => navigation.goBack()} accessibilityRole="button">
+            <Text style={[styles.backLinkText, { color: colors.primary }]}>Volver</Text>
           </TouchableOpacity>
         </AnimatedFade>
       </View>
@@ -125,7 +170,7 @@ export default function QuizScreen({ route, navigation }: Props) {
           <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
             <View style={[styles.progressFill, { width: `${progressPct * 100}%`, backgroundColor: colors.gold }]} />
           </View>
-          <Text style={[styles.progressLabel, { color: colors.gold }]}>
+          <Text style={[styles.progressLabel, { color: colors.primary }]}>
             {answeredCount} de {questions.length}
           </Text>
         </View>
@@ -137,7 +182,7 @@ export default function QuizScreen({ route, navigation }: Props) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           renderItem={({ item, index }) => (
-            <AnimatedFade delay={index * 60} key={item.id}>
+            <AnimatedFade delay={Math.min(index, MAX_STAGGERED_CARDS) * STAGGER_MS} key={item.id}>
               <QuestionCard
                 question={item}
                 questionIndex={index}
@@ -158,19 +203,26 @@ export default function QuizScreen({ route, navigation }: Props) {
                 onPress={handleSubmit}
                 disabled={!canSubmit || isSubmitting}
                 activeOpacity={0.88}
-                style={[styles.submitBtn, shadows.gold, (!canSubmit || isSubmitting) && styles.submitBtnDisabled]}
+                style={[styles.submitBtn, (!canSubmit || isSubmitting) && styles.submitBtnDisabled]}
               >
-                <LinearGradient
-                  colors={!canSubmit ? [colors.textDisabled, colors.borderMed] : gradients.gold}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.submitGradient}
+                <View
+                  style={[
+                    styles.submitGradient,
+                    canSubmit
+                      ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                      : { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                  ]}
                 >
-                  <Text style={styles.submitText}>
+                  <Text style={[styles.submitText, { color: canSubmit ? colors.textInverse : colors.textMuted }]}>
                     {isSubmitting ? 'Enviando…' : 'Enviar respuestas'}
                   </Text>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
+              {!canSubmit && firstMissing >= 0 ? (
+                <Text style={[styles.missingHint, { color: colors.textSecondary }]}>
+                  Falta responder la pregunta {firstMissing + 1}
+                </Text>
+              ) : null}
             </View>
           }
         />
@@ -181,18 +233,18 @@ export default function QuizScreen({ route, navigation }: Props) {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalSheet, { backgroundColor: colors.surface }]}>
             <View style={[styles.modalHandle, { backgroundColor: colors.border }]} />
-            <Text style={styles.modalIcon}>🎉</Text>
-            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>¡Ya casi terminas!</Text>
+            <Icon name="bookmark" size={32} color={colors.primary} style={styles.modalIcon} />
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Guarda tus respuestas</Text>
             <Text style={[styles.modalMessage, { color: colors.textMuted }]}>
               Crea tu cuenta para guardar tus respuestas, ver tu historial y ganar reconocimientos mensuales.
             </Text>
             <TouchableOpacity
-              style={[styles.modalPrimary, shadows.gold]}
+              style={[styles.modalPrimary]}
               onPress={() => { setShowLoginModal(false); exitGuestMode(); }}
             >
-              <LinearGradient colors={gradients.gold} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.modalPrimaryGradient}>
-                <Text style={styles.modalPrimaryText}>Iniciar sesión</Text>
-              </LinearGradient>
+              <View style={[styles.modalPrimaryGradient, { backgroundColor: colors.primary }]}>
+                <Text style={[styles.modalPrimaryText, { color: colors.textInverse }]}>Iniciar sesión</Text>
+              </View>
             </TouchableOpacity>
             <TouchableOpacity style={styles.modalSecondary} onPress={() => setShowLoginModal(false)}>
               <Text style={[styles.modalSecondaryText, { color: colors.textMuted }]}>Seguir explorando</Text>
@@ -217,8 +269,8 @@ const styles = StyleSheet.create({
   },
   progressTrack: {
     flex: 1,
-    height: 5,
-    borderRadius: 3,
+    height: 4,
+    borderRadius: 2,
     overflow: 'hidden',
   },
   progressFill: {
@@ -227,7 +279,7 @@ const styles = StyleSheet.create({
   },
   progressLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     minWidth: 36,
     textAlign: 'right',
   },
@@ -237,8 +289,8 @@ const styles = StyleSheet.create({
   submitWrap: { marginTop: 8, paddingBottom: 8 },
   submitBtn: { borderRadius: Radii.xl, overflow: 'hidden' },
   submitBtnDisabled: { shadowOpacity: 0, elevation: 0 },
-  submitGradient: { paddingVertical: 18, alignItems: 'center', borderRadius: Radii.xl },
-  submitText: { color: '#fff', fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
+  submitGradient: { paddingVertical: 16, alignItems: 'center', borderRadius: Radii.xl, borderWidth: 1 },
+  submitText: { fontSize: 17, fontWeight: '600' },
 
   completedContainer: {
     flex: 1,
@@ -256,16 +308,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 24,
   },
-  completedIcon: { fontSize: 36 },
-  completedTitle: { fontSize: 24, fontWeight: '800', marginBottom: 12, textAlign: 'center' },
-  completedMsg: { fontSize: 16, textAlign: 'center', lineHeight: 24, marginBottom: 32 },
-  backBtn: {
-    borderWidth: 1.5,
-    paddingVertical: 14,
+  completedTitle: { fontSize: 22, fontWeight: '600', marginBottom: 12, textAlign: 'center' },
+  resultsBtn: {
+    marginTop: 20,
+    paddingVertical: 16,
     paddingHorizontal: 36,
     borderRadius: Radii.lg,
   },
-  backBtnText: { fontSize: 16, fontWeight: '600' },
+  resultsBtnText: { fontSize: 17, fontWeight: '600' },
+  backLink: { marginTop: 8, paddingVertical: 12, paddingHorizontal: 24 },
+  backLinkText: { fontSize: 15, fontWeight: '500' },
+  missingHint: { fontSize: 14, textAlign: 'center', marginTop: 12 },
 
   // Modal styles
   modalOverlay: {
@@ -286,12 +339,12 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     marginBottom: 28,
   },
-  modalIcon: { fontSize: 44, marginBottom: 12 },
-  modalTitle: { fontSize: 22, fontWeight: '800', marginBottom: 12, textAlign: 'center' },
+  modalIcon: { marginBottom: 12 },
+  modalTitle: { fontSize: 22, fontWeight: '600', marginBottom: 12, textAlign: 'center' },
   modalMessage: { fontSize: 15, textAlign: 'center', lineHeight: 23, marginBottom: 28 },
   modalPrimary: { width: '100%', borderRadius: Radii.lg, overflow: 'hidden', marginBottom: 12 },
-  modalPrimaryGradient: { paddingVertical: 17, alignItems: 'center', borderRadius: Radii.lg },
-  modalPrimaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  modalSecondary: { paddingVertical: 14, alignItems: 'center', width: '100%' },
+  modalPrimaryGradient: { paddingVertical: 16, alignItems: 'center', borderRadius: Radii.lg },
+  modalPrimaryText: { fontSize: 17, fontWeight: '600' },
+  modalSecondary: { paddingVertical: 16, alignItems: 'center', width: '100%' },
   modalSecondaryText: { fontSize: 15 },
 });

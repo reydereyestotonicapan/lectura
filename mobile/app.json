@@ -3,7 +3,7 @@
     "name": "gRafé",
     "slug": "grafe",
     "scheme": "grafe",
-    "version": "1.0.20",
+    "version": "1.0.23",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -18,7 +18,9 @@
       "bundleIdentifier": "org.reydereyestotonicapan.grafe",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCalendarsUsageDescription": "Permite agregar actividades a tu calendario",
+        "NSCalendarsFullAccessUsageDescription": "Permite agregar actividades a tu calendario"
       }
     },
     "android": {
@@ -47,7 +49,9 @@
           "color": "#ffffff"
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-font",
+      "expo-asset"
     ],
     "extra": {
       "eas": {

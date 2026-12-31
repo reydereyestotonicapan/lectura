@@ -32,6 +32,9 @@ COPY docker/supervisord.conf /etc/supervisord.conf
 # Deshabilitar OpCache (desarrollo local)
 COPY docker/opcache.ini /usr/local/etc/php/conf.d/opcache-local.ini
 
+# Límites de subida de archivos (nginx + php-fpm)
+COPY docker/uploads.ini /usr/local/etc/php/conf.d/uploads.ini
+
 # Copiar proyecto
 WORKDIR /var/www/html
 COPY . .

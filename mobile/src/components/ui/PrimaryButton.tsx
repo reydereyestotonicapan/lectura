@@ -1,7 +1,6 @@
 import React, { useRef } from 'react';
-import { TouchableOpacity, Text, ActivityIndicator, Animated, StyleSheet, ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme, Radii, createShadows } from '../../theme';
+import { View, TouchableOpacity, Text, ActivityIndicator, Animated, StyleSheet, ViewStyle } from 'react-native';
+import { useTheme, Radii } from '../../theme';
 
 interface Props {
   label: string;
@@ -22,17 +21,16 @@ export default function PrimaryButton({
   size = 'md',
   style,
 }: Props) {
-  const { colors, gradients, isDark } = useTheme();
-  const shadows = createShadows(isDark);
+  const { colors } = useTheme();
   const scale = useRef(new Animated.Value(1)).current;
 
   const pressIn = () =>
     Animated.spring(scale, { toValue: 0.97, useNativeDriver: true, speed: 50, bounciness: 0 }).start();
   const pressOut = () =>
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 50, bounciness: 4 }).start();
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 50, bounciness: 0 }).start();
 
-  const paddingVertical = size === 'lg' ? 18 : size === 'sm' ? 12 : 16;
-  const fontSize = size === 'sm' ? 14 : 16;
+  const paddingVertical = size === 'lg' ? 16 : size === 'sm' ? 12 : 16;
+  const fontSize = size === 'sm' ? 15 : 17;
 
   if (variant === 'outline') {
     return (
@@ -69,7 +67,7 @@ export default function PrimaryButton({
   }
 
   return (
-    <Animated.View style={[shadows.gold, { transform: [{ scale }] }, disabled && styles.dimmed, style]}>
+    <Animated.View style={[{ transform: [{ scale }] }, disabled && styles.dimmed, style]}>
       <TouchableOpacity
         onPress={onPress}
         disabled={disabled || loading}
@@ -78,18 +76,15 @@ export default function PrimaryButton({
         activeOpacity={1}
         style={{ borderRadius: Radii.lg, overflow: 'hidden' }}
       >
-        <LinearGradient
-          colors={disabled ? [colors.textDisabled, colors.borderMed] : gradients.gold}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={[styles.gradient, { paddingVertical }]}
+        <View
+          style={[styles.gradient, { paddingVertical, backgroundColor: disabled ? colors.textDisabled : colors.primary }]}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={colors.textInverse} />
           ) : (
-            <Text style={[styles.primaryText, { fontSize }]}>{label}</Text>
+            <Text style={[styles.primaryText, { fontSize, color: colors.textInverse }]}>{label}</Text>
           )}
-        </LinearGradient>
+        </View>
       </TouchableOpacity>
     </Animated.View>
   );
@@ -103,9 +98,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryText: {
-    color: '#fff',
-    fontWeight: '700',
-    letterSpacing: 0.3,
+    fontWeight: '600',
   },
   outline: {
     paddingHorizontal: 24,
@@ -114,7 +107,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   outlineText: {
-    fontWeight: '600',
+    fontWeight: '500',
   },
   ghost: {
     paddingHorizontal: 24,

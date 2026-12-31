@@ -11,6 +11,7 @@ class CreateActivity extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $data = ActivityResource::mergeScheduleFields($data);
         $data['created_by'] = auth()->id();
 
         return $data;

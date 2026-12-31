@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { ThemeProvider, useTheme } from './src/theme';
 import RootNavigator from './src/navigation/RootNavigator';
 import { useNotifications } from './src/hooks/useNotifications';
+import { FeedbackHost } from './src/components/ui/feedback';
 
 function AppContent() {
   const { isDark } = useTheme();
@@ -27,6 +28,8 @@ function AppContent() {
     >
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <RootNavigator />
+      {/* Toasts and sheets shown from anywhere (ui/feedback) */}
+      <FeedbackHost />
     </NavigationContainer>
   );
 }

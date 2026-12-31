@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme, Radii, Spacing, createShadows } from '../theme';
+import { useTheme, Radii, Spacing } from '../theme';
 import { Day } from '../types/api';
 import { MonthlyProgress } from '../api/readings';
 import { ChapterWithProgress } from '../types/chapter';
@@ -9,13 +8,18 @@ import ChapterListItem from './ChapterListItem';
 import MonthlyProgressCard from './MonthlyProgressCard';
 import SectionHeader from './ui/SectionHeader';
 import AnimatedFade from './ui/AnimatedFade';
+import Icon from './ui/Icon';
+import ChapterPlayerModal, { PlayerQueueItem } from './ChapterPlayerModal';
+import { getYoutubeVideoId } from '../utils/youtube';
 
 function formatDate(dateStr: string) {
-  return new Date(dateStr + 'T00:00:00').toLocaleDateString('es-ES', {
+  const s = new Date(dateStr + 'T00:00:00').toLocaleDateString('es-ES', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
+  // Sentence case: "Viernes, 25 de diciembre" (not "25 De Diciembre").
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 export interface DayNav {
@@ -40,10 +44,15 @@ interface Props {
   isToday?: boolean;
   onToggle: (chapterId: number) => void;
   onRead: (chapter: ChapterWithProgress) => void;
-  onWatch: (chapter: ChapterWithProgress) => void;
+  /** Opens all the day's chapters together on one page. */
+  onReadAll: (chapters: ChapterWithProgress[]) => void;
+  /** Called when a chapter's video plays to the end in the in-app player. */
+  onChapterWatched: (chapter: ChapterWithProgress) => void;
   onOpenQuiz: () => void;
   /** Navigate to the day's detailed results (responses list). */
   onViewResults?: () => void;
+  /** Reload the chapter list after it failed to load. */
+  onRetryChapters?: () => void;
 }
 
 /**
@@ -61,12 +70,36 @@ export default function DayReadingBody({
   isToday = false,
   onToggle,
   onRead,
-  onWatch,
+  onReadAll,
+  onChapterWatched,
   onOpenQuiz,
   onViewResults,
+  onRetryChapters,
 }: Props) {
-  const { colors, gradients, isDark } = useTheme();
-  const shadows = createShadows(isDark);
+  const { colors } = useTheme();
+
+  // In-app player: a queue of chapter videos (one chapter for ▶, all for "Reproducir todos").
+  const [playerQueue, setPlayerQueue] = useState<PlayerQueueItem[] | null>(null);
+
+  const playableQueue = useMemo<PlayerQueueItem[]>(
+    () =>
+      chapters.flatMap((chapter) => {
+        const videoId = getYoutubeVideoId(chapter.youtube_link);
+        return videoId ? [{ chapter, videoId }] : [];
+      }),
+    [chapters]
+  );
+
+  const handleWatch = (chapter: ChapterWithProgress) => {
+    const item = playableQueue.find((q) => q.chapter.id === chapter.id);
+    if (item) setPlayerQueue([item]);
+  };
+
+  // Look up the latest read state: the queue holds a snapshot from when it opened.
+  const handleChapterFinished = (chapter: ChapterWithProgress) => {
+    const latest = chapters.find((c) => c.id === chapter.id) ?? chapter;
+    onChapterWatched(latest);
+  };
 
   const totalChapters = chapters.length;
   const totalQuestions = day.questions?.length ?? day.questions_count ?? 0;
@@ -76,7 +109,7 @@ export default function DayReadingBody({
     <>
       {/* Date hero (with optional prev/next day navigation) */}
       <AnimatedFade delay={0}>
-        <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <View style={[styles.hero, { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border }]}>
           {nav ? (
             <View style={styles.heroNavRow}>
               <TouchableOpacity
@@ -86,15 +119,15 @@ export default function DayReadingBody({
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 accessibilityLabel="Día anterior"
               >
-                <Text style={[styles.navChevron, !nav.canPrev && styles.navDisabled]}>‹</Text>
+                <Icon name="chevron-left" size={22} color={colors.textSecondary} style={!nav.canPrev ? styles.navDisabled : undefined} />
               </TouchableOpacity>
 
               <View style={styles.heroCenter}>
-                <Text style={[styles.heroDate, styles.heroDateCentered]}>{formatDate(day.date_assigned)}</Text>
-                {day.day_month ? <Text style={styles.heroLabel}>{day.day_month}</Text> : null}
+                <Text style={[styles.heroDate, styles.heroDateCentered, { color: colors.textPrimary }]}>{formatDate(day.date_assigned)}</Text>
+                <View style={[styles.gilt, styles.giltCentered, { backgroundColor: colors.gold }]} />
                 {!nav.isToday ? (
-                  <TouchableOpacity style={styles.todayPill} onPress={nav.onToday} accessibilityLabel="Volver a hoy">
-                    <Text style={styles.todayPillText}>Hoy</Text>
+                  <TouchableOpacity style={[styles.todayPill, { borderColor: colors.borderMed }]} onPress={nav.onToday} accessibilityLabel="Volver a hoy">
+                    <Text style={[styles.todayPillText, { color: colors.primary }]}>Volver a hoy</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -106,16 +139,16 @@ export default function DayReadingBody({
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 accessibilityLabel="Día siguiente"
               >
-                <Text style={[styles.navChevron, !nav.canNext && styles.navDisabled]}>›</Text>
+                <Icon name="chevron-right" size={22} color={colors.textSecondary} style={!nav.canNext ? styles.navDisabled : undefined} />
               </TouchableOpacity>
             </View>
           ) : (
             <>
-              <Text style={styles.heroDate}>{formatDate(day.date_assigned)}</Text>
-              {day.day_month ? <Text style={styles.heroLabel}>{day.day_month}</Text> : null}
+              <Text style={[styles.heroDate, { color: colors.textPrimary }]}>{formatDate(day.date_assigned)}</Text>
+              <View style={[styles.gilt, { backgroundColor: colors.gold }]} />
             </>
           )}
-        </LinearGradient>
+        </View>
       </AnimatedFade>
 
       {/* Monthly recognition progress (days answered this month + category) */}
@@ -129,30 +162,59 @@ export default function DayReadingBody({
       <AnimatedFade delay={160} style={styles.chaptersWrap}>
         <SectionHeader
           title={isToday ? 'Capítulos de hoy' : 'Capítulos'}
-          subtitle={
-            chapterError
-              ? 'Error al cargar'
-              : isLoadingChapters
-              ? 'Cargando...'
-              : `${totalChapters} ${totalChapters === 1 ? 'capítulo' : 'capítulos'}`
-          }
           style={styles.sectionHeader}
         />
+
+        {!isLoadingChapters && !chapterError && totalChapters > 1 ? (
+          <View style={styles.allActions}>
+            {/* Reading is the primary action ("Leer todos", filled); playing is the
+                quieter alternative. Order matches each chapter row: ▶ left, Leer right. */}
+            {playableQueue.length > 1 ? (
+              <TouchableOpacity
+                style={[styles.allBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                onPress={() => setPlayerQueue(playableQueue)}
+                accessibilityLabel={`Reproducir todos los capítulos (${playableQueue.length})`}
+              >
+                <Icon name="play" size={16} color={colors.textSecondary} />
+                <Text style={[styles.allBtnText, { color: colors.textSecondary }]}>Reproducir todos</Text>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              style={[styles.allBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+              onPress={() => onReadAll(chapters)}
+              accessibilityLabel={`Leer todos los capítulos (${totalChapters})`}
+            >
+              <Icon name="book-open" size={16} color={colors.textInverse} />
+              <Text style={[styles.allBtnText, { color: colors.textInverse }]}>Leer todos</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
         {isLoadingChapters ? (
           <Text style={[styles.loadingText, { color: colors.textMuted }]}>Cargando capítulos...</Text>
         ) : chapterError ? (
-          <Text style={[styles.errorText, { color: colors.error }]}>{chapterError}</Text>
+          <View style={styles.errorWrap}>
+            <Text style={[styles.errorText, { color: colors.error }]}>{chapterError}</Text>
+            {onRetryChapters ? (
+              <TouchableOpacity
+                style={[styles.retryBtn, { borderColor: colors.primary }]}
+                onPress={onRetryChapters}
+                accessibilityRole="button"
+              >
+                <Icon name="refresh-cw" size={16} color={colors.primary} />
+                <Text style={[styles.retryText, { color: colors.primary }]}>Reintentar</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
         ) : (
-          chapters.map((chapter) => (
-            <ChapterListItem
-              key={chapter.id}
-              chapter={chapter}
-              onToggle={onToggle}
-              onRead={onRead}
-              onWatch={onWatch}
-            />
-          ))
+          <View style={[styles.chapterCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            {chapters.map((chapter, i) => (
+              <React.Fragment key={chapter.id}>
+                {i > 0 ? <View style={[styles.chapterDivider, { backgroundColor: colors.border }]} /> : null}
+                <ChapterListItem chapter={chapter} onToggle={onToggle} onRead={onRead} onWatch={handleWatch} />
+              </React.Fragment>
+            ))}
+          </View>
         )}
       </AnimatedFade>
 
@@ -165,52 +227,67 @@ export default function DayReadingBody({
             activeOpacity={0.8}
             accessibilityLabel="Ver resultados"
           >
-            <Text style={styles.completedIcon}>🎉</Text>
+            <Icon name="check-circle" size={22} color={colors.success} />
             <View style={styles.completedBody}>
-              <Text style={[styles.completedTitle, { color: colors.success }]}>¡Preguntas completadas!</Text>
-              <Text style={[styles.completedSub, { color: colors.success }]}>Ver resultados  →</Text>
+              <Text style={[styles.completedTitle, { color: colors.success }]}>Preguntas completadas</Text>
+              <Text style={[styles.completedSub, { color: colors.success }]}>Ver resultados</Text>
             </View>
+            <Icon name="chevron-right" size={18} color={colors.success} />
           </TouchableOpacity>
         ) : totalQuestions > 0 ? (
-          <TouchableOpacity style={[styles.quizCta, shadows.gold]} onPress={onOpenQuiz} activeOpacity={0.88}>
-            <LinearGradient
-              colors={gradients.gold}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.quizCtaGradient}
-            >
-              <Text style={styles.quizCtaText}>Responder preguntas</Text>
-              <Text style={styles.quizCtaCount}>{totalQuestions} preguntas  →</Text>
-            </LinearGradient>
+          <TouchableOpacity style={[styles.quizCta]} onPress={onOpenQuiz} activeOpacity={0.88}>
+            <View style={[styles.quizCtaGradient, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.quizCtaText, { color: colors.textInverse }]}>Responder preguntas</Text>
+              <View style={styles.quizCtaRight}>
+                <Text style={[styles.quizCtaCount, { color: colors.textInverse }]}>{totalQuestions} preguntas</Text>
+                <Icon name="arrow-right" size={18} color={colors.textInverse} />
+              </View>
+            </View>
           </TouchableOpacity>
         ) : null}
       </AnimatedFade>
+
+      <ChapterPlayerModal
+        visible={playerQueue !== null}
+        queue={playerQueue ?? []}
+        onClose={() => setPlayerQueue(null)}
+        onChapterFinished={handleChapterFinished}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  chapterCard: {
+    borderRadius: Radii.lg,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  // Starts under the chapter names, past the checkbox column.
+  chapterDivider: {
+    height: 1,
+    marginLeft: 56,
+  },
   // Hero date strip
   hero: {
     paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.lg,
-    paddingTop: 28,
-    paddingBottom: 28,
+    paddingTop: 24,
+    paddingBottom: 24,
   },
   heroDate: {
     fontSize: 22,
-    fontWeight: '800',
-    color: '#FFFCF0',
-    textTransform: 'capitalize',
-    letterSpacing: -0.3,
+    fontWeight: '600',
   },
-  heroLabel: {
-    fontSize: 13,
-    color: 'rgba(255,252,240,0.7)',
-    marginTop: 4,
-    fontWeight: '500',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+
+  // Signature: a short gilt rule, like the gold edge of a Bible page.
+  gilt: {
+    width: 24,
+    height: 2,
+    borderRadius: 1,
+    marginTop: 8,
+  },
+  giltCentered: {
+    alignSelf: 'center',
   },
 
   // Prev/next day navigation inside the hero
@@ -232,30 +309,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  navChevron: {
-    fontSize: 36,
-    lineHeight: 38,
-    fontWeight: '700',
-    color: '#FFFCF0',
-  },
   navDisabled: {
     opacity: 0.28,
   },
   todayPill: {
-    marginTop: 10,
-    backgroundColor: 'rgba(255,252,240,0.18)',
-    borderRadius: 999,
-    paddingHorizontal: 16,
-    paddingVertical: 5,
+    marginTop: 8,
+    borderRadius: Radii.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255,252,240,0.35)',
   },
   todayPillText: {
-    color: '#FFFCF0',
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontSize: 13,
+    fontWeight: '500',
   },
 
   // Chapters section
@@ -266,15 +332,51 @@ const styles = StyleSheet.create({
   sectionHeader: {
     marginBottom: 12,
   },
+  allActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  allBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+  },
+  allBtnText: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
   loadingText: {
-    fontSize: 14,
+    fontSize: 15,
     textAlign: 'center',
     marginBottom: 16,
   },
-  errorText: {
-    fontSize: 14,
-    textAlign: 'center',
+  errorWrap: {
+    alignItems: 'center',
+    gap: 12,
     marginBottom: 16,
+  },
+  errorText: {
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  retryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 20,
+    borderRadius: Radii.full,
+    borderWidth: 1,
+  },
+  retryText: {
+    fontSize: 15,
+    fontWeight: '600',
   },
 
   // CTA
@@ -283,48 +385,46 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   quizCta: {
-    borderRadius: Radii.xl,
+    borderRadius: Radii.lg,
     overflow: 'hidden',
   },
   quizCtaGradient: {
-    paddingVertical: 20,
-    paddingHorizontal: 24,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   quizCtaText: {
-    color: '#fff',
     fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: -0.2,
+    fontWeight: '600',
   },
   quizCtaCount: {
-    color: 'rgba(255,255,255,0.8)',
     fontSize: 13,
-    fontWeight: '500',
+    opacity: 0.85,
+  },
+  quizCtaRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   completedCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    borderWidth: 1.5,
-    borderRadius: Radii.xl,
-    padding: 18,
-  },
-  completedIcon: {
-    fontSize: 28,
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: Radii.lg,
+    padding: 16,
   },
   completedBody: {
     flex: 1,
   },
   completedTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   completedSub: {
     fontSize: 13,
-    opacity: 0.75,
-    marginTop: 2,
+    marginTop: 4,
   },
 });

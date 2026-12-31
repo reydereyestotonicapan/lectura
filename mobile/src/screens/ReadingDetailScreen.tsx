@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, RefreshControl } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -17,15 +17,6 @@ import { useMonthlyProgress } from '../hooks/useMonthlyProgress';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'ReadingDetail'>;
 
-function capitalizedDate(dateStr: string) {
-  const s = new Date(dateStr + 'T00:00:00').toLocaleDateString('es-ES', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
 export default function ReadingDetailScreen({ route, navigation }: Props) {
   const { dayId } = route.params;
   const { colors } = useTheme();
@@ -41,7 +32,7 @@ export default function ReadingDetailScreen({ route, navigation }: Props) {
   const { settings } = useUserSettings();
   const { monthlyProgress, refreshMonthlyProgress } = useMonthlyProgress();
 
-  const { handleRead, handleWatch, handleToggle } = useReadingActions({
+  const { handleRead, handleReadAll, handleWatched, handleToggle } = useReadingActions({
     bibleSource: settings.bible_source,
     isGuest,
     toggleChapter,
@@ -79,12 +70,6 @@ export default function ReadingDetailScreen({ route, navigation }: Props) {
     }, [load])
   );
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title: day ? capitalizedDate(day.date_assigned) : 'Lectura',
-    });
-  }, [navigation, day]);
-
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -117,11 +102,13 @@ export default function ReadingDetailScreen({ route, navigation }: Props) {
         chapters={chapters}
         isLoadingChapters={isLoadingChapters}
         chapterError={chapterError}
+        onRetryChapters={refreshProgress}
         monthlyProgress={monthlyProgress}
         onToggle={handleToggle}
         onRead={handleRead}
-        onWatch={handleWatch}
-        onOpenQuiz={() => navigation.navigate('Quiz', { dayId: day.id })}
+        onReadAll={handleReadAll}
+        onChapterWatched={handleWatched}
+        onOpenQuiz={() => navigation.navigate('Quiz', { dayId: day.id, date: day.date_assigned })}
         onViewResults={() => navigation.navigate('DayResults', { dayId: day.id, date: day.date_assigned })}
       />
     </ScrollView>

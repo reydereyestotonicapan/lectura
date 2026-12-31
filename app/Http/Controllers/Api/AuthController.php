@@ -22,6 +22,15 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
+        ], [
+            // Shown as-is by the app, so each rule says what to fix.
+            'name.required' => 'Escribe tu nombre.',
+            'email.required' => 'Escribe tu correo electrónico.',
+            'email.email' => 'Escribe un correo válido, por ejemplo nombre@correo.com.',
+            'email.unique' => 'Este correo ya está registrado. Inicia sesión.',
+            'password.required' => 'Escribe una contraseña.',
+            'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
+            'password.confirmed' => 'Las contraseñas no coinciden.',
         ]);
 
         $user = User::create([

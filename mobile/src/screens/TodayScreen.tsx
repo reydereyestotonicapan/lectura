@@ -10,10 +10,13 @@ import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import DayReadingBody from '../components/DayReadingBody';
+import HeaderBar from '../components/HeaderBar';
 import { useChapterProgress } from '../hooks/useChapterProgress';
 import { useUserSettings } from '../hooks/useUserSettings';
 import { useAuth } from '../auth/AuthContext';
 import { useReadingActions } from '../hooks/useReadingActions';
+import { localDateString } from '../utils/date';
+import { syncOffline } from '../offline/sync';
 import { useMonthlyProgress } from '../hooks/useMonthlyProgress';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'Today'>;
@@ -36,7 +39,7 @@ export default function TodayScreen({ navigation }: Props) {
   const { settings, refreshSettings } = useUserSettings();
   const { monthlyProgress, refreshMonthlyProgress } = useMonthlyProgress();
 
-  const { handleRead, handleWatch, handleToggle } = useReadingActions({
+  const { handleRead, handleReadAll, handleWatched, handleToggle } = useReadingActions({
     bibleSource: settings.bible_source,
     isGuest,
     toggleChapter,
@@ -59,23 +62,20 @@ export default function TodayScreen({ navigation }: Props) {
       ),
       headerRight: isGuest
         ? () => (
-            <TouchableOpacity onPress={exitGuestMode} style={headerStyles.btn}>
-              <Text style={[headerStyles.btnText, { color: colors.primary }]}>Iniciar sesión</Text>
-            </TouchableOpacity>
+            <View style={headerStyles.guestRight}>
+              <HeaderBar isGuest />
+              <TouchableOpacity onPress={exitGuestMode} style={headerStyles.btn}>
+                <Text style={[headerStyles.btnText, { color: colors.primary }]}>Iniciar sesión</Text>
+              </TouchableOpacity>
+            </View>
           )
-        : () => (
-            <TouchableOpacity onPress={() => navigation.navigate('ReadingsList')} style={headerStyles.btn}>
-              <Text style={[headerStyles.btnText, { color: colors.primary }]}>Lecturas</Text>
-            </TouchableOpacity>
-          ),
+        : () => <HeaderBar />,
     });
   }, [navigation, isGuest, exitGuestMode, colors]);
 
   const appStateRef = useRef(AppState.currentState);
-  const lastRefreshRef = useRef(0);
-  // Tracks when goToDate last completed — used to suppress the redundant
-  // useFocusEffect re-run that would otherwise double-fetch chapters.
-  const navTimestampRef = useRef(0);
+  // The device's calendar date when the day was last loaded.
+  const loadedOnRef = useRef(localDateString());
 
   const applyView = useCallback((view: DayView, isTodayLoad: boolean) => {
     setDay(view.day);
@@ -91,7 +91,7 @@ export default function TodayScreen({ navigation }: Props) {
     setNotFound(false);
     try {
       applyView(await getDayView(), true);
-      lastRefreshRef.current = Date.now();
+      loadedOnRef.current = localDateString();
     } catch (err: any) {
       if (err.response?.status === 404) setNotFound(true);
       else setError('No se pudo cargar la lectura. Verifica tu conexión.');
@@ -113,8 +113,7 @@ export default function TodayScreen({ navigation }: Props) {
         applyView(await getDayView(date), !date);
         setError(null);
         setNotFound(false);
-        navTimestampRef.current = Date.now();
-        lastRefreshRef.current = Date.now();
+        loadedOnRef.current = localDateString();
         refreshMonthlyProgress();
       } catch {
         // Keep the current day on a transient failure.
@@ -125,7 +124,7 @@ export default function TodayScreen({ navigation }: Props) {
     [applyView, refreshMonthlyProgress]
   );
 
-  // Silent refresh of the currently viewed day (pull-to-refresh, resume, focus).
+  // Silent refresh of the currently viewed day (pull-to-refresh, Quiz return, new day).
   // Reloads the same date so answered counts / progress stay current.
   const refreshCurrent = useCallback(
     async (silent = false) => {
@@ -134,7 +133,7 @@ export default function TodayScreen({ navigation }: Props) {
         applyView(await getDayView(date), !date);
         setError(null);
         setNotFound(false);
-        lastRefreshRef.current = Date.now();
+        loadedOnRef.current = localDateString();
         await Promise.all([refreshProgress(), refreshSettings(), refreshMonthlyProgress()]);
       } catch (err: any) {
         if (err.response?.status === 404 && !date) setNotFound(true);
@@ -147,31 +146,29 @@ export default function TodayScreen({ navigation }: Props) {
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
+      // Pulling down also sends anything queued offline and refreshes the kept days.
+      await syncOffline({ force: true });
       await refreshCurrent(true);
     } finally {
       setRefreshing(false);
     }
   }, [refreshCurrent]);
 
-  // Refresh settings on focus; after the first focus also refresh the viewed day
-  // so answering its quiz (then returning) reflects immediately.
-  // Skip if goToDate just ran (in-place navigation already refreshed everything).
-  const didFocus = useRef(false);
+  // The day only reloads when the user pulls down, with two exceptions:
+  // coming back from the Quiz or results (so answered counts show) and a new
+  // calendar day (so the screen doesn't keep showing yesterday's reading).
+  // Settings are cheap and can change in Configuración, so they refresh on focus.
+  const returningFromQuizRef = useRef(false);
   useFocusEffect(
     useCallback(() => {
       refreshSettings();
-      if (didFocus.current) {
-        // If a nav arrow was pressed recently, the data is already fresh — skip.
-        if (Date.now() - navTimestampRef.current < 2000) return;
+      if (returningFromQuizRef.current) {
+        returningFromQuizRef.current = false;
         refreshCurrent(true);
-      } else {
-        didFocus.current = true;
       }
     }, [refreshSettings, refreshCurrent])
   );
 
-  // Auto-refresh the viewed day whenever the app returns to the foreground.
-  // Registered once; uses a ref to reach the latest refresh closure.
   const refreshCurrentRef = useRef(refreshCurrent);
   useEffect(() => {
     refreshCurrentRef.current = refreshCurrent;
@@ -181,10 +178,8 @@ export default function TodayScreen({ navigation }: Props) {
       const prev = appStateRef.current;
       appStateRef.current = next;
       const resumed = (prev === 'background' || prev === 'inactive') && next === 'active';
-      if (resumed && Date.now() - lastRefreshRef.current > 5000) {
-        setTimeout(() => {
-          refreshCurrentRef.current(true);
-        }, 400);
+      if (resumed && localDateString() !== loadedOnRef.current) {
+        refreshCurrentRef.current(true);
       }
     });
     return () => sub.remove();
@@ -194,9 +189,9 @@ export default function TodayScreen({ navigation }: Props) {
   if (error) return <ErrorState message={error} onRetry={load} />;
   if (notFound) return (
     <EmptyState
-      icon="🌅"
+      icon="sunrise"
       message="Sin lectura para hoy"
-      detail="Vuelve mañana para continuar tu plan de lectura."
+      detail="Vuelve mañana para continuar tu plan de lectura"
     />
   );
   if (!day) return null;
@@ -220,6 +215,7 @@ export default function TodayScreen({ navigation }: Props) {
         chapters={chapters}
         isLoadingChapters={isLoadingChapters}
         chapterError={chapterError}
+        onRetryChapters={refreshProgress}
         monthlyProgress={monthlyProgress}
         isToday={isViewingToday}
         nav={{
@@ -232,9 +228,16 @@ export default function TodayScreen({ navigation }: Props) {
         }}
         onToggle={handleToggle}
         onRead={handleRead}
-        onWatch={handleWatch}
-        onOpenQuiz={() => navigation.navigate('Quiz', { dayId: day.id })}
-        onViewResults={() => navigation.navigate('DayResults', { dayId: day.id, date: day.date_assigned })}
+        onReadAll={handleReadAll}
+        onChapterWatched={handleWatched}
+        onOpenQuiz={() => {
+          returningFromQuizRef.current = true;
+          navigation.navigate('Quiz', { dayId: day.id, date: day.date_assigned });
+        }}
+        onViewResults={() => {
+          returningFromQuizRef.current = true;
+          navigation.navigate('DayResults', { dayId: day.id, date: day.date_assigned });
+        }}
       />
     </ScrollView>
   );
@@ -249,19 +252,23 @@ const headerStyles = StyleSheet.create({
   icon: {
     width: 28,
     height: 28,
-    borderRadius: 6,
+    borderRadius: 8,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    fontSize: 22,
+    fontWeight: '600',
+  },
+  guestRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 8,
   },
   btn: {
     paddingHorizontal: 4,
     paddingVertical: 4,
   },
   btnText: {
-    fontWeight: '600',
+    fontWeight: '500',
     fontSize: 15,
   },
 });

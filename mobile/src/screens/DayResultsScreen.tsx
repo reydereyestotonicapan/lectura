@@ -83,7 +83,7 @@ export default function DayResultsScreen({ route, navigation }: Props) {
   }
   if (error) return <ErrorState message={error} onRetry={init} />;
   if (responses.length === 0) {
-    return <EmptyState icon="📋" message="Sin respuestas" detail="No hay respuestas registradas para este día." />;
+    return <EmptyState icon="clipboard" message="Sin respuestas" detail="No hay respuestas registradas para este día" />;
   }
 
   const chapters = responses[0]?.chapters;
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   footer: { marginVertical: 16 },
   listHeader: {
     fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 14,
+    fontWeight: '600',
+    marginBottom: 12,
   },
 });

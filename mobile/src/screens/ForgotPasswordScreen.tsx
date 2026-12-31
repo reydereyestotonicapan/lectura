@@ -11,6 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { StackScreenProps } from '@react-navigation/stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, Radii, createShadows } from '../theme';
 import Icon from '../components/ui/Icon';
 import { forgotPassword } from '../api/auth';
@@ -20,6 +21,7 @@ type Props = StackScreenProps<AuthStackParamList, 'ForgotPassword'>;
 
 export default function ForgotPasswordScreen({ navigation }: Props) {
   const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const shadows = createShadows(isDark);
 
   const [email, setEmail] = useState('');
@@ -45,7 +47,7 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.root, { backgroundColor: colors.goldDeep }]}
+      style={[styles.root, { paddingTop: insets.top, backgroundColor: colors.surface }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       enabled={Platform.OS === 'ios'}
     >
@@ -57,7 +59,12 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
       >
         {/* Header */}
         <View style={[styles.hero, { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border }]}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={() => navigation.goBack()}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+          >
             <Icon name="chevron-left" size={20} color={colors.textSecondary} />
             <Text style={[styles.backLabel, { color: colors.textSecondary }]}>Iniciar sesión</Text>
           </TouchableOpacity>
@@ -144,21 +151,17 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flexGrow: 1 },
   hero: {
-    paddingTop: 60,
-    paddingBottom: 36,
+    paddingTop: 16,
+    paddingBottom: 28,
     paddingHorizontal: 28,
   },
   backBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 16,
     gap: 4,
     alignSelf: 'flex-start',
-  },
-  backArrow: {
-    fontSize: 28,
-    lineHeight: 30,
-    fontWeight: '400',
+    minHeight: 44,
   },
   backLabel: {
     fontSize: 15,
@@ -174,10 +177,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     flex: 1,
-    borderTopLeftRadius: 36,
-    borderTopRightRadius: 36,
     padding: 28,
-    paddingTop: 32,
   },
   instructions: {
     fontSize: 15,

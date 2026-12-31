@@ -1,4 +1,4 @@
 subdomain     = "lectura"
 origin_domain = "lectura-production-c586.up.railway.app"
-# false hasta el cambio de DNS (ver README.md); después true e importar los ALIAS.
-create_dns = false
+# DNS movido a CloudFront el 2026-12-31 (ALIAS importados a Terraform).
+create_dns = true

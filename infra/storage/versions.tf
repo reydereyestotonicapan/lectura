@@ -7,6 +7,15 @@ terraform {
       version = "~> 6.0"
     }
   }
+
+  backend "s3" {
+    bucket       = "lectura-terraform-state-339712740112"
+    key          = "lectura/storage.tfstate"
+    region       = "us-east-1"
+    profile      = "idprr"
+    encrypt      = true
+    use_lockfile = true
+  }
 }
 
 provider "aws" {

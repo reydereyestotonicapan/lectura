@@ -19,3 +19,9 @@ variable "origin_domain" {
   description = "Dominio de Railway del servicio (sin https://)."
   type        = string
 }
+
+variable "create_dns" {
+  description = "Crear los registros ALIAS del nombre público. En prod se deja en false hasta el cambio de DNS, que reemplaza el CNAME en una sola operación."
+  type        = bool
+  default     = true
+}

@@ -112,7 +112,7 @@ resource "aws_cloudfront_distribution" "this" {
 # --- DNS: el nombre público apunta a CloudFront (ALIAS, sin railway.app) ---
 
 resource "aws_route53_record" "alias" {
-  for_each = toset(["A", "AAAA"])
+  for_each = var.create_dns ? toset(["A", "AAAA"]) : toset([])
 
   zone_id = data.aws_route53_zone.this.zone_id
   name    = local.fqdn

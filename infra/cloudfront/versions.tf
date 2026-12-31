@@ -8,8 +8,15 @@ terraform {
     }
   }
 
-  # Estado local por ahora. Antes de prod, moverlo a S3:
-  # backend "s3" { bucket = "...", key = "lectura/cloudfront.tfstate", region = "us-east-1", use_lockfile = true }
+  # Estado en S3; la llave (stage o prod) viene del archivo <entorno>.s3.tfbackend:
+  #   terraform init -reconfigure -backend-config=stage.s3.tfbackend
+  backend "s3" {
+    bucket       = "lectura-terraform-state-339712740112"
+    region       = "us-east-1"
+    profile      = "idprr"
+    encrypt      = true
+    use_lockfile = true
+  }
 }
 
 # CloudFront exige el certificado en us-east-1.

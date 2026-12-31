@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AppState,
   Linking,
   Modal,
   ScrollView,
@@ -52,6 +53,8 @@ const MAX_RETRIES_WITHOUT_PROGRESS = 2;
 const PROGRESS_SECONDS = 5;
 /** How often the current position is saved while playing. */
 const POSITION_POLL_MS = 2000;
+// After returning to the app, how long to wait for the player's pause report.
+const RESUME_CHECK_MS = 1000;
 
 export interface PlayerQueueItem {
   chapter: ChapterWithProgress;
@@ -143,6 +146,34 @@ function PlayerContent({
     setPlaying(true);
   }, []);
 
+  // Leaving the app makes the system pause the video. When it was playing at
+  // that moment, play it again on return; a video the user paused stays paused.
+  const playingRef = useRef(playing);
+  useEffect(() => {
+    playingRef.current = playing;
+  }, [playing]);
+  const resumeOnReturnRef = useRef(false);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') {
+        if (!resumeOnReturnRef.current) return;
+        resumeOnReturnRef.current = false;
+        // The frozen web player may report the pause only after the app is
+        // back, so check a moment later; a video that never stopped is left alone.
+        resumeTimerRef.current = setTimeout(() => {
+          if (!playingRef.current) setPlaying(true);
+        }, RESUME_CHECK_MS);
+      } else if (playingRef.current) {
+        resumeOnReturnRef.current = true;
+      }
+    });
+    return () => {
+      subscription.remove();
+      clearTimeout(resumeTimerRef.current);
+    };
+  }, []);
+
   // Save the position while playing, so a reload can resume from it.
   useEffect(() => {
     if (!playing) return;
@@ -224,6 +255,8 @@ function PlayerContent({
   );
 
   const openInYoutube = useCallback(() => {
+    // Watching on YouTube instead: don't resume here on return.
+    playingRef.current = false;
     setPlaying(false);
     Linking.openURL(`https://www.youtube.com/watch?v=${current.videoId}`);
   }, [current.videoId]);
@@ -310,7 +343,12 @@ function PlayerContent({
         ) : null}
 
         <TouchableOpacity
-          onPress={() => (finishedAll ? goTo(0) : setPlaying((p) => !p))}
+          onPress={() => {
+            // A tap right after returning wins over the automatic resume.
+            clearTimeout(resumeTimerRef.current);
+            if (finishedAll) goTo(0);
+            else setPlaying((p) => !p);
+          }}
           disabled={currentFailed || waitingForConnection}
           style={[
             styles.playBtn,

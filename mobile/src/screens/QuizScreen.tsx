@@ -84,7 +84,8 @@ export default function QuizScreen({ route, navigation }: Props) {
     Object.keys(selectedAnswers).length > 0 || Object.values(comments).some((c) => c.trim().length > 0);
 
   // Leaving (back button, swipe, header arrow) would silently drop the answers.
-  usePreventRemove(hasDraft && submittedResults === null && !isQueued, ({ data }) => {
+  // Guests can't save answers at all, so they leave without being asked.
+  usePreventRemove(!isGuest && hasDraft && submittedResults === null && !isQueued, ({ data }) => {
     Alert.alert('¿Salir sin enviar?', 'Se perderán las respuestas que marcaste.', [
       { text: 'Seguir respondiendo', style: 'cancel' },
       { text: 'Salir', style: 'destructive', onPress: () => navigation.dispatch(data.action) },

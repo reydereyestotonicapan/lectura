@@ -2,10 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme, Radii, Spacing } from '../theme';
 import { Day } from '../types/api';
-import { MonthlyProgress } from '../api/readings';
 import { ChapterWithProgress } from '../types/chapter';
 import ChapterListItem from './ChapterListItem';
-import MonthlyProgressCard from './MonthlyProgressCard';
 import SectionHeader from './ui/SectionHeader';
 import AnimatedFade from './ui/AnimatedFade';
 import Icon from './ui/Icon';
@@ -36,8 +34,8 @@ interface Props {
   chapters: ChapterWithProgress[];
   isLoadingChapters: boolean;
   chapterError: string | null;
-  /** This month's recognition progress (days answered + current category). */
-  monthlyProgress?: MonthlyProgress | null;
+  /** Set when something sits above the date strip: it gets a top border and gap. */
+  heroDetached?: boolean;
   /** When provided, renders prev/next day arrows + a "Hoy" reset in the hero. */
   nav?: DayNav;
   /** When true the copy is phrased for the current day ("Capítulos de hoy"). */
@@ -65,7 +63,7 @@ export default function DayReadingBody({
   chapters,
   isLoadingChapters,
   chapterError,
-  monthlyProgress,
+  heroDetached = false,
   nav,
   isToday = false,
   onToggle,
@@ -109,7 +107,13 @@ export default function DayReadingBody({
     <>
       {/* Date hero (with optional prev/next day navigation) */}
       <AnimatedFade delay={0}>
-        <View style={[styles.hero, { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border }]}>
+        <View
+          style={[
+            styles.hero,
+            { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
+            heroDetached && [styles.heroDetached, { borderTopColor: colors.border }],
+          ]}
+        >
           {nav ? (
             <View style={styles.heroNavRow}>
               <TouchableOpacity
@@ -150,13 +154,6 @@ export default function DayReadingBody({
           )}
         </View>
       </AnimatedFade>
-
-      {/* Monthly recognition progress (days answered this month + category) */}
-      {monthlyProgress && (
-        <AnimatedFade delay={80}>
-          <MonthlyProgressCard progress={monthlyProgress} />
-        </AnimatedFade>
-      )}
 
       {/* Chapters */}
       <AnimatedFade delay={160} style={styles.chaptersWrap}>
@@ -281,6 +278,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
     paddingTop: 24,
     paddingBottom: 24,
+  },
+  heroDetached: {
+    marginTop: 16,
+    borderTopWidth: 1,
   },
   heroDate: {
     fontSize: 22,

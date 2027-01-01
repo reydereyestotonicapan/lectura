@@ -13,7 +13,6 @@ import { useChapterProgress } from '../hooks/useChapterProgress';
 import { useUserSettings } from '../hooks/useUserSettings';
 import { useAuth } from '../auth/AuthContext';
 import { useReadingActions } from '../hooks/useReadingActions';
-import { useMonthlyProgress } from '../hooks/useMonthlyProgress';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'ReadingDetail'>;
 
@@ -30,7 +29,6 @@ export default function ReadingDetailScreen({ route, navigation }: Props) {
     useChapterProgress(dayId);
   const { isGuest, exitGuestMode } = useAuth();
   const { settings } = useUserSettings();
-  const { monthlyProgress, refreshMonthlyProgress } = useMonthlyProgress();
 
   const { handleRead, handleReadAll, handleWatched, handleToggle } = useReadingActions({
     bibleSource: settings.bible_source,
@@ -46,14 +44,14 @@ export default function ReadingDetailScreen({ route, navigation }: Props) {
         const data = await getReading(dayId);
         setDay(data);
         setError(null);
-        await Promise.all([refreshProgress(), refreshMonthlyProgress()]);
+        await refreshProgress();
       } catch {
         if (!silent) setError('No se pudo cargar la lectura. Verifica tu conexión.');
       } finally {
         if (!silent) setIsLoading(false);
       }
     },
-    [dayId, refreshProgress, refreshMonthlyProgress]
+    [dayId, refreshProgress]
   );
 
   useEffect(() => {
@@ -103,7 +101,6 @@ export default function ReadingDetailScreen({ route, navigation }: Props) {
         isLoadingChapters={isLoadingChapters}
         chapterError={chapterError}
         onRetryChapters={refreshProgress}
-        monthlyProgress={monthlyProgress}
         onToggle={handleToggle}
         onRead={handleRead}
         onReadAll={handleReadAll}

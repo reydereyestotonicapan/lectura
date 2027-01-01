@@ -10,6 +10,7 @@ import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import DayReadingBody from '../components/DayReadingBody';
+import MonthlyProgressCard from '../components/MonthlyProgressCard';
 import HeaderBar from '../components/HeaderBar';
 import { useChapterProgress } from '../hooks/useChapterProgress';
 import { useUserSettings } from '../hooks/useUserSettings';
@@ -221,6 +222,8 @@ export default function TodayScreen({ navigation }: Props) {
         />
       }
     >
+      {/* The month's progress stays put while the day below changes. */}
+      {monthlyProgress && <MonthlyProgressCard progress={monthlyProgress} />}
       <Animated.View style={swipe.style} {...swipe.handlers}>
         <DayReadingBody
           day={day}
@@ -228,7 +231,7 @@ export default function TodayScreen({ navigation }: Props) {
           isLoadingChapters={isLoadingChapters}
           chapterError={chapterError}
           onRetryChapters={refreshProgress}
-          monthlyProgress={monthlyProgress}
+          heroDetached={!!monthlyProgress}
           isToday={isViewingToday}
           nav={{
             onPrev: () => prevDate && goToDate(prevDate),

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useLayoutEffect, useRef } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, RefreshControl, AppState } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, RefreshControl, AppState, Animated } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { TodayStackParamList } from '../navigation/types';
@@ -18,6 +18,7 @@ import { useReadingActions } from '../hooks/useReadingActions';
 import { localDateString } from '../utils/date';
 import { syncOffline } from '../offline/sync';
 import { useMonthlyProgress } from '../hooks/useMonthlyProgress';
+import { useDaySwipe } from '../hooks/useDaySwipe';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'Today'>;
 
@@ -185,6 +186,16 @@ export default function TodayScreen({ navigation }: Props) {
     return () => sub.remove();
   }, []);
 
+  // Swiping over the day moves to the previous/next day, like the arrows.
+  const swipe = useDaySwipe({
+    canPrev: !!prevDate && !navBusy,
+    canNext: !!nextDate && !navBusy,
+    onSwipe: (direction) => {
+      const date = direction === 'next' ? nextDate : prevDate;
+      return date ? goToDate(date) : undefined;
+    },
+  });
+
   if (isLoading) return <LoadingState />;
   if (error) return <ErrorState message={error} onRetry={load} />;
   if (notFound) return (
@@ -210,35 +221,37 @@ export default function TodayScreen({ navigation }: Props) {
         />
       }
     >
-      <DayReadingBody
-        day={day}
-        chapters={chapters}
-        isLoadingChapters={isLoadingChapters}
-        chapterError={chapterError}
-        onRetryChapters={refreshProgress}
-        monthlyProgress={monthlyProgress}
-        isToday={isViewingToday}
-        nav={{
-          onPrev: () => prevDate && goToDate(prevDate),
-          onNext: () => nextDate && goToDate(nextDate),
-          canPrev: !!prevDate && !navBusy,
-          canNext: !!nextDate && !navBusy,
-          onToday: () => goToDate(undefined),
-          isToday: isViewingToday,
-        }}
-        onToggle={handleToggle}
-        onRead={handleRead}
-        onReadAll={handleReadAll}
-        onChapterWatched={handleWatched}
-        onOpenQuiz={() => {
-          returningFromQuizRef.current = true;
-          navigation.navigate('Quiz', { dayId: day.id, date: day.date_assigned });
-        }}
-        onViewResults={() => {
-          returningFromQuizRef.current = true;
-          navigation.navigate('DayResults', { dayId: day.id, date: day.date_assigned });
-        }}
-      />
+      <Animated.View style={swipe.style} {...swipe.handlers}>
+        <DayReadingBody
+          day={day}
+          chapters={chapters}
+          isLoadingChapters={isLoadingChapters}
+          chapterError={chapterError}
+          onRetryChapters={refreshProgress}
+          monthlyProgress={monthlyProgress}
+          isToday={isViewingToday}
+          nav={{
+            onPrev: () => prevDate && goToDate(prevDate),
+            onNext: () => nextDate && goToDate(nextDate),
+            canPrev: !!prevDate && !navBusy,
+            canNext: !!nextDate && !navBusy,
+            onToday: () => goToDate(undefined),
+            isToday: isViewingToday,
+          }}
+          onToggle={handleToggle}
+          onRead={handleRead}
+          onReadAll={handleReadAll}
+          onChapterWatched={handleWatched}
+          onOpenQuiz={() => {
+            returningFromQuizRef.current = true;
+            navigation.navigate('Quiz', { dayId: day.id, date: day.date_assigned });
+          }}
+          onViewResults={() => {
+            returningFromQuizRef.current = true;
+            navigation.navigate('DayResults', { dayId: day.id, date: day.date_assigned });
+          }}
+        />
+      </Animated.View>
     </ScrollView>
   );
 }
